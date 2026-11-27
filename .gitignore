@@ -1,0 +1,7 @@
+data/raw/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+# API keys for Streamlit (local or cloud) never go into git
+.streamlit/secrets.toml

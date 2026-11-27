@@ -1,0 +1,95 @@
+# All tunable parameters for the Airbnb Total Trip Cost prototype.
+# Every value is either (a) sourced (URL + access date), (b) an ASSUMPTION, or (c) TO_VERIFY.
+# README.md explains where each one is used.
+
+data:
+  # Inside Airbnb, Lisbon, detailed listings. Licence CC BY 4.0.
+  # Source page: https://insideairbnb.com/get-the-data/ (accessed 2026-11-24)
+  listings_url: "https://data.insideairbnb.com/portugal/lisbon/lisbon/2026-09-19/data/listings.csv.gz"
+  snapshot_date: "2026-09-19"
+  raw_path: "data/raw/listings.csv.gz"
+  clean_path: "data/processed/listings_clean.csv"
+  sights_path: "data/sights.csv"
+  # The Inside Airbnb file drops accented letters from neighbourhood names ("Belm" for Belém).
+  # Correct spellings: Lisbon City Council's list of the 24 parishes (source URL inside the file).
+  parishes_path: "data/lisbon_parishes.csv"
+  # Same problem for municipality names ("Lourinh" for Lourinhã). Official spellings: the 16
+  # municipalities of the Lisbon district, ANMP list (source URL inside the file). Used for display
+  # in the data quality report; the municipality filter below still uses the export's own names.
+  municipalities_path: "data/lisbon_municipalities.csv"
+
+cleaning:
+  # Sane nightly-price range in EUR. ASSUMPTION (team judgement, not a sourced value).
+  # Below 20: the 1st percentile is 32 EUR, so anything under 20 is likely an error or a
+  # monthly-priced listing. Above 1000: about the 99th percentile; luxury villas
+  # are outside the target user (price-aware leisure guest).
+  price_min_eur: 20
+  price_max_eur: 1000
+  min_reviews: 1              # brief, section 7: keep listings with >= 1 review
+  min_availability_365: 1     # brief, section 7: keep availability_365 > 0
+  # Team decision (2026-11-24): the Inside Airbnb "Lisbon" file covers the whole
+  # metro area (Mafra, Torres Vedras... up to ~50 km away). Straight-line routing with a
+  # single city fare is not meaningful there, so we keep only the city of Lisboa.
+  municipalities: ["Lisboa"]
+  # Team decision (2026-11-24): "Shared room" listings are dorm beds priced PER BED
+  # (e.g. "1 Bunk Bed in 8-Person Dorm" at 20 EUR with accommodates = 8), so price * nights
+  # is not the cost for the whole group. Comparing them with whole rooms/homes is unfair.
+  exclude_room_types: ["Shared room"]
+  # Team decision (2026-11-24): Inside Airbnb sets `price` from a quote for one specific stay
+  # (price_quote_checkin_date -> price_quote_checkout_date). 441 Lisboa listings were quoted for
+  # a 28+ night stay with the monthly discount applied (is_monthly_priced = true), which makes
+  # them look far cheaper than for a short trip. Keep only quotes of up to 27 nights.
+  max_quote_nights: 27
+  # Team decision (2026-11-24): hostel rooms and bunk-bed rooms are not comparable with a normal
+  # Airbnb stay, and some are dorm beds priced per bed under another room type (e.g. "Yes! Lisbon
+  # Hostel 6 Bed Mixed Dorm" listed as "Room in boutique hotel"). Drop ROOMS (never entire homes)
+  # whose property type contains this text, or whose title contains one of these whole words.
+  # Regex: hostel(s), dorm(s), bunk / bunkbed / bunks..., beliche(s) (Portuguese for bunk bed).
+  # Whole words only, so Portuguese "Dormir" (two boat listings) is not caught.
+  hostel_property_type_contains: "hostel"
+  hostel_title_words_regex: '\b(?:hostels?|dorms?|bunk\w*|beliches?)\b'
+
+model:
+  # Carris "Prices table 2026", label "Zapping": 1,72 EUR per trip.
+  # https://www.carris.pt/en/discover/prices-table-2026/ (accessed 2026-11-24)
+  # Team decision: Zapping (stored value on a reusable card) is what a visitor realistically pays.
+  # Not included: the one-off price of the card itself (TO_VERIFY) and the
+  # 24h Carris/Metro day pass (7,25 EUR, same source), which would cap daily transport cost.
+  fare_per_trip_eur: 1.72
+  fare_is_verified: true
+  premium_window_eur: 40            # from the brief (section 3), "EUR 30-40 above budget"
+  default_value_of_time_eur_per_hour: 10   # ASSUMPTION from the brief (section 3), per person
+
+  # ---- ASSUMPTIONS (team estimates, not sourced). Shown in the "How this is calculated" expander.
+  # Straight-line distance is multiplied by this to approximate the real street/route length.
+  detour_factor: 1.3
+  # Walking pace, set a bit below a flat-ground pace because of Lisbon's hills.
+  walk_speed_kmh: 4.0
+  # Average in-vehicle speed of bus/tram/metro in the city, including stops.
+  transit_speed_kmh: 15
+  # Waiting + walking to/from the stop, added once per transit leg.
+  transit_wait_min: 8
+  # A leg is walked if its (detour-adjusted) distance is at most this; otherwise transit.
+  max_walk_km:
+    walk_ok: 1.5
+    minimise_walking: 0.6
+  # Used when mobility is not given (before rule R3 is answered).
+  default_mobility: walk_ok
+
+itinerary:
+  max_sights_per_day: 6             # from the brief (section 5)
+  kmeans_random_state: 42           # fixed so the same sights always give the same days
+  # ASSUMPTION: a day covers one area. Every sight must be within this straight-line distance
+  # of its day's centre; otherwise a day is added (up to the number of nights). Measured on our
+  # sights: compact days (Belem, Baixa/Chiado) are <= ~1 km; mixed days were 2.8-6.6 km.
+  max_day_radius_km: 2.0
+
+llm:
+  # Optional LLM layer (brief, section 6). Used ONLY if the environment variable ANTHROPIC_API_KEY
+  # is set; otherwise (or if a call fails) the app uses template text and keyword rules.
+  # It writes the "why" paragraph per result and maps typed answers to the allowed options.
+  # Every number in its text is checked against the results; a failing paragraph is replaced.
+  model: claude-opus-5-5      # Anthropic's current default model (Nov 2026)
+  effort: low                 # short, simple writing task: low effort keeps it fast and cheap
+  max_tokens: 4000
+  timeout_seconds: 30         # the demo should never hang on the API

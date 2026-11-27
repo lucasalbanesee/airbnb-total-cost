@@ -1,0 +1,11 @@
+pandas>=2.0
+numpy>=1.24
+pyyaml>=6.0
+requests>=2.31
+scikit-learn>=1.3
+pytest>=7.0
+streamlit>=1.50   # width="stretch" needs a recent version
+folium>=0.17
+streamlit-folium>=0.22
+matplotlib>=3.8   # persona chart (src/experiment.py)
+anthropic>=2.13   # optional: only used if ANTHROPIC_API_KEY is set (LLM explanations)
