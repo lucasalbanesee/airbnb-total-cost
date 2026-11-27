@@ -24,6 +24,23 @@ If `data/raw/listings.csv.gz` is missing, download it from the URL in `config.ya
 
 `python -m src.geocode_sights` re-runs the OpenStreetMap lookup used to build `data/sights.csv` (needs internet; not needed to run the app).
 
+## Put it online (Streamlit Community Cloud, free)
+
+The repository already contains everything the app needs (`data/processed/listings_clean.csv` is
+committed; the raw Inside Airbnb file is not, and is not needed online).
+
+1. On github.com create an **empty** repository (no README), e.g. `airbnb-total-cost`. Private is fine.
+2. From this folder: `git remote add origin https://github.com/<user>/airbnb-total-cost.git` then
+   `git push -u origin main` (a browser window asks you to sign in to GitHub the first time).
+3. On https://share.streamlit.io sign in with GitHub → **Create app** → pick the repository,
+   branch `main`, main file `app.py`; under *Advanced settings* choose Python **3.11**. Deploy.
+4. Optional, for Claude explanations: in the app's *Settings → Secrets* add
+   `ANTHROPIC_API_KEY = "sk-ant-..."`. Streamlit passes top-level secrets to the app as environment
+   variables, which is where the app looks. Without it the app uses template text.
+
+Checked before deploying: all tests pass in a clean environment built only from `requirements.txt`,
+with no API key (`tests/test_app.py` drives the real app end to end).
+
 ## Data sources
 
 | Source | What | Licence / access |
