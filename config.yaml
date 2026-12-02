@@ -19,7 +19,11 @@ data:
   municipalities_path: "data/lisbon_municipalities.csv"
 
 cleaning:
-  # Sane nightly-price range in EUR. ASSUMPTION (team judgement, not a sourced value).
+  # Labels used below:
+  #   "Lucas's decision"  = chosen by the project owner.
+  #   "Claude's proposal" = proposed by Claude (AI) from the data or literature, reviewed and
+  #                         accepted by Lucas on 2026-12-02. Not a team or survey result.
+  # Sane nightly-price range in EUR. ASSUMPTION, Claude's proposal (not a sourced value).
   # Below 20: the 1st percentile is 32 EUR, so anything under 20 is likely an error or a
   # monthly-priced listing. Above 1000: about the 99th percentile; luxury villas
   # are outside the target user (price-aware leisure guest).
@@ -27,20 +31,20 @@ cleaning:
   price_max_eur: 1000
   min_reviews: 1              # brief, section 7: keep listings with >= 1 review
   min_availability_365: 1     # brief, section 7: keep availability_365 > 0
-  # Team decision (2026-11-24): the Inside Airbnb "Lisbon" file covers the whole
+  # Lucas's decision (2026-11-24): the Inside Airbnb "Lisbon" file covers the whole
   # metro area (Mafra, Torres Vedras... up to ~50 km away). Straight-line routing with a
   # single city fare is not meaningful there, so we keep only the city of Lisboa.
   municipalities: ["Lisboa"]
-  # Team decision (2026-11-24): "Shared room" listings are dorm beds priced PER BED
+  # Lucas's decision (2026-11-24): "Shared room" listings are dorm beds priced PER BED
   # (e.g. "1 Bunk Bed in 8-Person Dorm" at 20 EUR with accommodates = 8), so price * nights
   # is not the cost for the whole group. Comparing them with whole rooms/homes is unfair.
   exclude_room_types: ["Shared room"]
-  # Team decision (2026-11-24): Inside Airbnb sets `price` from a quote for one specific stay
+  # Claude's proposal, found in the data (2026-11-24): Inside Airbnb sets `price` from a quote for one specific stay
   # (price_quote_checkin_date -> price_quote_checkout_date). 441 Lisboa listings were quoted for
   # a 28+ night stay with the monthly discount applied (is_monthly_priced = true), which makes
   # them look far cheaper than for a short trip. Keep only quotes of up to 27 nights.
   max_quote_nights: 27
-  # Team decision (2026-11-24): hostel rooms and bunk-bed rooms are not comparable with a normal
+  # Lucas asked to remove hostel listings; the rule itself is Claude's proposal (2026-11-24): hostel rooms and bunk-bed rooms are not comparable with a normal
   # Airbnb stay, and some are dorm beds priced per bed under another room type (e.g. "Yes! Lisbon
   # Hostel 6 Bed Mixed Dorm" listed as "Room in boutique hotel"). Drop ROOMS (never entire homes)
   # whose property type contains this text, or whose title contains one of these whole words.
@@ -53,12 +57,12 @@ model:
   # Groups larger than this are matched only with "Entire home/apt". Reason: for private and
   # hotel rooms the price may cover a single room even when `accommodates` counts several
   # rooms (found in the 4-friends worked example: "Rooms in a country house", 35.67 EUR,
-  # accommodates 4). The data cannot tell these cases apart. ASSUMPTION / design choice:
+  # accommodates 4). The data cannot tell these cases apart. ASSUMPTION, Claude's proposal:
   # it also drops genuine quadruple rooms for groups of 3-4.
   rooms_max_guests: 2
   # Carris "Prices table 2026", label "Zapping": 1,72 EUR per trip.
   # https://www.carris.pt/en/discover/prices-table-2026/ (accessed 2026-11-24)
-  # Team decision: Zapping (stored value on a reusable card) is what a visitor realistically pays.
+  # Lucas's decision: Zapping (stored value on a reusable card) is what a visitor realistically pays.
   # Not included: the one-off price of the card itself (TO_VERIFY) and the
   # 24h Carris/Metro day pass (7,25 EUR, same source), which would cap daily transport cost.
   fare_per_trip_eur: 1.72
@@ -66,16 +70,24 @@ model:
   premium_window_eur: 40            # from the brief (section 3), "EUR 30-40 above budget"
   default_value_of_time_eur_per_hour: 10   # ASSUMPTION from the brief (section 3), per person
 
-  # ---- ASSUMPTIONS (team estimates, not sourced). Shown in the "How this is calculated" expander.
+  # ---- ASSUMPTIONS, Claude's proposals checked against published evidence (2026-12-02).
+  # Shown in the "How this is calculated" expander. None is measured for Lisbon itself.
   # Straight-line distance is multiplied by this to approximate the real street/route length.
+  # Evidence: network distance is ~1.2x straight line between random urban points (Newell 1980,
+  # cited in El-Geneidy & Levinson 2007); walking circuity ~1.18 in dense US cities, up to ~1.4
+  # in suburbs (Boeing 2019, arXiv:1708.00836). 1.3 = middle, for Lisbon's irregular old streets.
   detour_factor: 1.3
-  # Walking pace, set a bit below a flat-ground pace because of Lisbon's hills.
+  # Walking pace. Evidence: usual outdoor pace of healthy adults 1.31 m/s = 4.7 km/h
+  # (Murtagh et al. 2020, Sports Medicine, meta-analysis). Set ~15% lower for hills and tourists.
   walk_speed_kmh: 4.0
-  # Average in-vehicle speed of bus/tram/metro in the city, including stops.
+  # Average speed of bus/tram/metro in the city, including stops. Evidence: Carris buses averaged
+  # 13.66 km/h in 2025, trams 7.44 km/h (Renascença, 22 Dec 2025, citing Carris); the metro is
+  # faster but no official average was found. 15 = a mix leaning on bus speed.
   transit_speed_kmh: 15
-  # Waiting + walking to/from the stop, added once per transit leg.
+  # Waiting + walking to/from the stop, added once per transit leg. No source found: pure assumption.
   transit_wait_min: 8
   # A leg is walked if its (detour-adjusted) distance is at most this; otherwise transit.
+  # Pure assumption: 1.5 km ~ 23 min at 4 km/h; 0.6 km ~ 9 min for people who minimise walking.
   max_walk_km:
     walk_ok: 1.5
     minimise_walking: 0.6
@@ -85,7 +97,7 @@ model:
 itinerary:
   max_sights_per_day: 6             # from the brief (section 5)
   kmeans_random_state: 42           # fixed so the same sights always give the same days
-  # ASSUMPTION: a day covers one area. Every sight must be within this straight-line distance
+  # ASSUMPTION, Claude's proposal: a day covers one area. Every sight must be within this straight-line distance
   # of its day's centre; otherwise a day is added (up to the number of nights). Measured on our
   # sights: compact days (Belem, Baixa/Chiado) are <= ~1 km; mixed days were 2.8-6.6 km.
   max_day_radius_km: 2.0

@@ -324,7 +324,7 @@ def show_results():
 - `total = stay + transport + time` (used for the ranking) · `cash = stay + transport`
 - Sight tickets are not included: they cost the same whichever listing you choose.
 
-**Assumptions (team estimates, not measured):** detour factor {p.detour_factor}, walking speed {p.walk_speed_kmh} km/h, transit speed {p.transit_speed_kmh} km/h, waiting time {p.transit_wait_min} min, walking limits {m['max_walk_km']['walk_ok']} km (walking fine) / {m['max_walk_km']['minimise_walking']} km (minimise walking), default value of time €{m['default_value_of_time_eur_per_hour']}/h, visit times per sight, price range €{cfg['cleaning']['price_min_eur']}–{cfg['cleaning']['price_max_eur']}/night kept.
+**Assumptions (proposed by Claude and checked against published evidence where it exists; none measured for Lisbon):** detour factor {p.detour_factor}, walking speed {p.walk_speed_kmh} km/h, transit speed {p.transit_speed_kmh} km/h, waiting time {p.transit_wait_min} min, walking limits {m['max_walk_km']['walk_ok']} km (walking fine) / {m['max_walk_km']['minimise_walking']} km (minimise walking), default value of time €{m['default_value_of_time_eur_per_hour']}/h, visit times per sight, price range €{cfg['cleaning']['price_min_eur']}–{cfg['cleaning']['price_max_eur']}/night kept.
 
 **Sourced values:** fare €{p.fare_per_trip_eur} = Carris "Zapping" single trip, [prices table 2026](https://www.carris.pt/en/discover/prices-table-2026/) (accessed 2026-11-24). Listings: [Inside Airbnb](https://insideairbnb.com/get-the-data/) Lisbon snapshot {cfg['data']['snapshot_date']} (CC BY 4.0), city of Lisboa only, shared rooms and month-long price quotes excluded. Sight coordinates: OpenStreetMap.
 

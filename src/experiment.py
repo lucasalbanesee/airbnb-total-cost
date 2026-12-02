@@ -3,7 +3,7 @@
     python -m src.experiment
 
 SIMULATED PROFILES, NOT REAL USERS. Five made-up travellers; their budgets, nights and interests
-are team assumptions chosen to cover different situations, not survey data.
+are assumptions proposed by Claude, chosen to cover different situations, not survey data.
 
 For each persona we sweep the value of time from 0 to 30 EUR/hour and record whether the best
 total-cost listing has a higher nightly price than the cheapest listing, and the BREAK-EVEN value
@@ -47,7 +47,7 @@ class Persona:
     description: str
     nights: int
     guests: int
-    stay_budget_eur: float   # ASSUMPTION (team choice), total for the stay
+    stay_budget_eur: float   # ASSUMPTION (proposed by Claude), total for the stay
     tags: list[str]          # interests -> all sights with these tags (data/sights.csv)
     mobility: str
 

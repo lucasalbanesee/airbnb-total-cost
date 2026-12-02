@@ -65,15 +65,15 @@ The price is a quote for one specific check-in date, and `cleaning_fee` / `servi
 3. Drop prices outside **20-1000 EUR/night** (26 below, 230 above). *Assumption*; see `config.yaml`.
 4. Keep `number_of_reviews >= 1` (removes 2,266).
 5. Keep `availability_365 > 0` (removes 55).
-6. Keep municipality `Lisboa` only (removes 5,975; team decision).
+6. Keep municipality `Lisboa` only (removes 5,975; Lucas's decision).
 7. Drop listings whose price was quoted for a stay of 28+ nights (removes 441). Those quotes carry the
-   monthly discount (`is_monthly_priced = true`), so they are not comparable with a short trip. Team decision.
-8. Drop `room_type == "Shared room"` (removes 51). They are dorm beds priced per bed, not per group. Team decision.
+   monthly discount (`is_monthly_priced = true`), so they are not comparable with a short trip. Found in the data by Claude.
+8. Drop `room_type == "Shared room"` (removes 51). They are dorm beds priced per bed, not per group. Lucas's decision.
 9. Drop hostel, dorm and bunk-bed **rooms** (removes 82; entire homes are never dropped): property type
    contains "hostel", or the title contains the whole word hostel(s), dorm(s), bunk/bunkbed or beliche(s)
    (`cleaning.hostel_*` in `config.yaml`). They are not comparable with a normal stay, and some are dorm
    beds priced per bed under another room type ("Yes! Lisbon Hostel 6 Bed Mixed Dorm" was a "Room in
-   boutique hotel"). Whole words only, so "Dormir no veleiro" (a boat) stays. Team decision.
+   boutique hotel"). Whole words only, so "Dormir no veleiro" (a boat) stays. Lucas asked for it; Claude wrote the rule.
 
 Result: **12,917 listings**. Full report: [outputs/data_quality.md](outputs/data_quality.md).
 
@@ -92,7 +92,7 @@ still compares the export's own names (`Lisboa` is undamaged).
 
 - `price_status`: `verified` (price read on the official site), `public_space_no_ticket` (outdoor public square, street, viewpoint or garden), or `TO_VERIFY`.
 - `tags` (separated by `;`): `culture`, `viewpoints`, `nightlife`, `beaches_river`. (`food_markets` has no sights left after the drop above.)
-- `visit_minutes` are **assumptions** (team estimate), flagged in every row.
+- `visit_minutes` are **assumptions** (proposed by Claude), flagged in every row.
 - Ticket prices are recorded for information. They are **not** in the cost formula, because they are the same whatever listing the guest picks and so do not change the ranking.
 
 ## Cost model formulas (`src/routing.py`, `src/itinerary.py`, `src/cost_model.py`)
@@ -120,7 +120,7 @@ more than `max_day_radius_km` = 2 km (assumption) from the day's centre (mean la
 already has its day, any over-full day gives its sights to the nearest non-full day, and the app says
 that some days cover more than one area. Same days for every listing.
 History: one day per night split Belém over 3 days; the fewest days mixed areas (Padrão with Pink
-Street, 6 km apart). Both fixed 2026-11-24 on the team's request.
+Street, 6 km apart). Both fixed 2026-11-24 on Lucas's request.
 
 **Daily route:** listing → all sights of the day → listing, in the order with the **least travel time**
 (exact search over every order; at most 6 sights = 720 orders).
@@ -194,7 +194,7 @@ right thing (e.g. a listing's 3 transit trips quoted as "3 hours"). The template
 ## Persona experiment (`src/experiment.py`; brief section 8)
 
 **Five simulated profiles, not real users.** Their budgets, nights, interests and walking preference
-are team assumptions (listed in `PERSONAS`). For each, the value of time is swept from €0 to €30/hour.
+are assumptions proposed by Claude (listed in `PERSONAS`). For each, the value of time is swept from €0 to €30/hour.
 
 - The engine runs once per persona with value of time 0. Cash cost and travel hours do not depend
   on the value of time, so for any value v: `total = cash_cost + travel_hours × v × guests` (the
@@ -221,27 +221,37 @@ and at €10/h, where the cheaper stay wins; each with a hand check), `outputs/s
 
 ## Assumptions register
 
-| Parameter (`config.yaml`) | Value | Type / source |
-|---|---|---|
-| `cleaning.price_min_eur` / `price_max_eur` | 20 / 1000 | Assumption (≈ p0.1 / p99 of raw prices) |
-| `cleaning.municipalities` | Lisboa | Team decision 2026-11-24 |
-| `cleaning.max_quote_nights` | 27 | Team decision 2026-11-24 (exclude monthly-priced quotes) |
-| `cleaning.exclude_room_types` | Shared room | Team decision 2026-11-24 (per-bed prices) |
-| `cleaning.hostel_property_type_contains` / `hostel_title_words_regex` | "hostel" / hostel, dorm, bunk, beliche | Team decision 2026-11-24 (rooms only) |
-| `model.fare_per_trip_eur` | 1.72 | Carris prices table 2026, "Zapping" ([link](https://www.carris.pt/en/discover/prices-table-2026/), accessed 2026-11-24). Card purchase fee not included (TO_VERIFY). Day pass 7.25 not modelled (limitation) |
-| `model.premium_window_eur` | 40 | From brief |
-| `model.rooms_max_guests` | 2 | Design choice / assumption: more guests → entire homes only (room prices may cover one room) |
-| `model.default_value_of_time_eur_per_hour` | 10 | Assumption from brief, per person |
-| `model.detour_factor` | 1.3 | Assumption |
-| `model.walk_speed_kmh` | 4.0 | Assumption (hilly city) |
-| `model.transit_speed_kmh` | 15 | Assumption (average incl. stops) |
-| `model.transit_wait_min` | 8 | Assumption (wait + walk to stop, per transit leg) |
-| `model.max_walk_km` | walk_ok 1.5 / minimise_walking 0.6 | Assumption |
-| `model.default_mobility` | walk_ok | Assumption (used until R3 is answered) |
-| `itinerary.max_sights_per_day` | 6 | From brief |
-| `itinerary.max_day_radius_km` | 2.0 | Assumption (compact days measured ≤ ~1 km, mixed 2.8–6.6 km) |
-| `visit_minutes` in sights.csv | per row | Assumption (shown in plan, not costed) |
-| Persona budgets, nights, interests, walking (`src/experiment.py`) | per persona | Assumption: simulated profiles |
+**Who decided:** "Lucas" = chosen by the project owner. "Claude" = proposed by Claude (AI) from the
+data or the literature, then reviewed and accepted by Lucas on 2026-12-02. No value comes from a
+team vote or a survey. Values checked against evidence were all kept, so the results did not change.
+
+| Parameter (`config.yaml`) | Value | Who | Type / evidence |
+|---|---|---|---|
+| `cleaning.price_min_eur` / `price_max_eur` | 20 / 1000 | Claude | Assumption (≈ p0.1 / p99 of raw prices) |
+| `cleaning.municipalities` | Lisboa | Lucas | Decision 2026-11-24 (metro area up to ~50 km away) |
+| `cleaning.max_quote_nights` | 27 | Claude | Found in the data: 28+ night quotes carry the monthly discount |
+| `cleaning.exclude_room_types` | Shared room | Lucas | Decision 2026-11-24 (prices are per bed) |
+| `cleaning.hostel_property_type_contains` / `hostel_title_words_regex` | "hostel" / hostel, dorm, bunk, beliche | Lucas asked, Claude wrote the rule | Rooms only, never entire homes |
+| `model.fare_per_trip_eur` | 1.72 | Lucas | Carris prices table 2026, "Zapping" ([link](https://www.carris.pt/en/discover/prices-table-2026/), accessed 2026-11-24). Card purchase fee not included (TO_VERIFY). Day pass 7.25 not modelled (limitation) |
+| `model.premium_window_eur` | 40 | Lucas | From the brief |
+| `model.rooms_max_guests` | 2 | Claude | Assumption: groups of 3+ see entire homes only (room prices may cover one room) |
+| `model.default_value_of_time_eur_per_hour` | 10 | Lucas | Assumption from the brief, per person; the persona sweep tests 0–30 |
+| `model.detour_factor` | 1.3 | Claude | Literature: ~1.2 between random urban points (Newell 1980, in El-Geneidy & Levinson 2007); walking ~1.18 dense to ~1.4 suburban (Boeing 2019, arXiv:1708.00836) |
+| `model.walk_speed_kmh` | 4.0 | Claude | Literature: usual outdoor pace 1.31 m/s = 4.7 km/h (Murtagh et al. 2020, *Sports Medicine*); ~15% lower for hills |
+| `model.transit_speed_kmh` | 15 | Claude | Evidence: Carris buses 13.66 km/h, trams 7.44 km/h in 2025 (Renascença, 22 Dec 2025); metro faster, no official figure found |
+| `model.transit_wait_min` | 8 | Claude | Pure assumption (wait + walk to the stop, per transit leg) |
+| `model.max_walk_km` | walk_ok 1.5 / minimise_walking 0.6 | Claude | Pure assumption (~23 min / ~9 min walk) |
+| `model.default_mobility` | walk_ok | Claude | Assumption (used until R3 is answered) |
+| `itinerary.max_sights_per_day` | 6 | Lucas | From the brief |
+| `itinerary.max_day_radius_km` | 2.0 | Claude | From our sights: compact days ≤ ~1 km across, mixed days 2.8–6.6 km |
+| `visit_minutes` in sights.csv | per row | Claude | Assumption (shown in the plan, not costed) |
+| Persona budgets, nights, interests, walking (`src/experiment.py`) | per persona | Claude | Simulated profiles, not survey data |
+
+Sources: Murtagh et al. (2020) "Outdoor Walking Speeds of Apparently Healthy Adults: A Systematic Review and
+Meta-analysis", *Sports Medicine*; Boeing (2019) "The Morphology and Circuity of Walkable and Drivable Street
+Networks" (https://arxiv.org/abs/1708.00836); El-Geneidy & Levinson (2007) "Network Circuity and the Journey to
+Work"; Renascença, "Autocarros da Carris: velocidade média atinge valor mais baixo de sempre", 22 Dec 2025
+(https://rr.pt/noticia/pais/2025/12/22/autocarros-da-carris-velocidade-media-atinge-valor-mais-baixo-de-sempre/452695/).
 
 ## Known limitations
 - Straight-line distance ignores hills and the real transit network.
