@@ -206,17 +206,17 @@ Results (`outputs/persona_results.csv`, chart `outputs/persona_breakeven.png`):
 
 | Persona | Break-even (€/h per person) |
 |---|---|
-| 4 friends, 3 nights, nightlife | 5.5 |
+| 4 friends, 3 nights, nightlife | 7.2 |
 | Couple, 4 nights, mid budget | 16.4 |
-| Family of 4, 5 nights, minimise walking | 20.0 |
 | Solo backpacker, 3 nights | 24.7 |
+| Family of 4, 5 nights, minimise walking | none up to 30 |
 | Older couple, 5 nights, culture | none up to 30 |
 
 At €0/h the cheapest stay wins for every persona. Re-run the script after any change to
 `config.yaml` or the data; these numbers will change.
 
-Other outputs: `outputs/worked_examples.md` (one case where the pricier stay wins, one where the
-cheaper stay wins, each with a hand check), `outputs/screenshots.md` (screenshot list and demo script),
+Other outputs: `outputs/worked_examples.md` (the same couple at €20/h, where the pricier stay wins,
+and at €10/h, where the cheaper stay wins; each with a hand check), `outputs/screenshots.md` (screenshot list and demo script),
 `outputs/persona_sweep.csv` (every €1 step).
 
 ## Assumptions register

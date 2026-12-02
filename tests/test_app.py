@@ -54,12 +54,13 @@ def test_questions_then_results_scenario_5():
 def test_worked_examples_match_the_app(persona):
     # The two worked examples in outputs/worked_examples.md, entered through the UI.
     at = start()
-    nights, guests, budget, tags = {"A": (3, 4, 750, ["nightlife", "viewpoints"]),
-                                    "B": (4, 2, 600, ["culture", "viewpoints"])}[persona]
+    # Same couple; only the value of time differs (A: EUR 20/h, B: the default EUR 10/h).
+    nights, guests, budget, tags = 4, 2, 600, ["culture", "viewpoints"]
+    vot = {"A": 20.0, "B": 10.0}[persona]
     by_label(at.number_input, "Nights").set_value(nights)
     by_label(at.number_input, "Guests").set_value(guests)
     by_label(at.number_input, "Stay budget").set_value(budget)
-    by_label(at.number_input, "Value of your time").set_value(10.0)
+    by_label(at.number_input, "Value of your time").set_value(vot)
     by_label(at.multiselect, "Interests").set_value(tags)
     by_label(at.radio, "Walking").set_value("walk_ok")
     by_label(at.button, "Find my best stay").click().run()
@@ -67,9 +68,8 @@ def test_worked_examples_match_the_app(persona):
         by_label(at.button, "No").click().run()
     assert not at.exception
     text = page_text(at)
+    assert "6,806 listings fit" in text
     if persona == "A":
-        assert "4,568 listings fit" in text
-        assert any("better-located listing wins" in s.value and "EUR 2.44" in s.value for s in at.success)
+        assert any("better-located listing wins" in s.value and "EUR 7.08" in s.value for s in at.success)
     else:
-        assert "6,806 listings fit" in text
         assert any("Stay with the cheaper listing" in i.value for i in at.info)
