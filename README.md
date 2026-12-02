@@ -236,8 +236,8 @@ team vote or a survey. Values checked against evidence were all kept, so the res
 | `model.premium_window_eur` | 40 | Lucas | From the brief |
 | `model.rooms_max_guests` | 2 | Claude | Assumption: groups of 3+ see entire homes only (room prices may cover one room) |
 | `model.default_value_of_time_eur_per_hour` | 10 | Lucas | Assumption from the brief, per person; the persona sweep tests 0–30 |
-| `model.detour_factor` | 1.3 | Claude | Literature: ~1.2 between random urban points (Newell 1980, in El-Geneidy & Levinson 2007); walking ~1.18 dense to ~1.4 suburban (Boeing 2019, arXiv:1708.00836) |
-| `model.walk_speed_kmh` | 4.0 | Claude | Literature: usual outdoor pace 1.31 m/s = 4.7 km/h (Murtagh et al. 2020, *Sports Medicine*); ~15% lower for hills |
+| `model.detour_factor` | 1.3 | Claude | Literature: average walking route under 1.18 × the straight line in Manhattan, Chicago and Detroit, 1.4 × in suburbs (Boeing 2019, arXiv:1708.00836) |
+| `model.walk_speed_kmh` | 4.0 | Claude | Literature: usual outdoor pace 1.31 m/s = 4.7 km/h (Murtagh et al. 2021, *Sports Medicine*); ~15% lower for hills |
 | `model.transit_speed_kmh` | 15 | Claude | Evidence: Carris buses 13.66 km/h, trams 7.44 km/h in 2025 (Renascença, 22 Dec 2025); metro faster, no official figure found |
 | `model.transit_wait_min` | 8 | Claude | Pure assumption (wait + walk to the stop, per transit leg) |
 | `model.max_walk_km` | walk_ok 1.5 / minimise_walking 0.6 | Claude | Pure assumption (~23 min / ~9 min walk) |
@@ -247,11 +247,12 @@ team vote or a survey. Values checked against evidence were all kept, so the res
 | `visit_minutes` in sights.csv | per row | Claude | Assumption (shown in the plan, not costed) |
 | Persona budgets, nights, interests, walking (`src/experiment.py`) | per persona | Claude | Simulated profiles, not survey data |
 
-Sources: Murtagh et al. (2020) "Outdoor Walking Speeds of Apparently Healthy Adults: A Systematic Review and
-Meta-analysis", *Sports Medicine*; Boeing (2019) "The Morphology and Circuity of Walkable and Drivable Street
-Networks" (https://arxiv.org/abs/1708.00836); El-Geneidy & Levinson (2007) "Network Circuity and the Journey to
-Work"; Renascença, "Autocarros da Carris: velocidade média atinge valor mais baixo de sempre", 22 Dec 2025
-(https://rr.pt/noticia/pais/2025/12/22/autocarros-da-carris-velocidade-media-atinge-valor-mais-baixo-de-sempre/452695/).
+Sources (each opened and its figure checked on 2026-12-02): Murtagh et al. (2021) "Outdoor Walking Speeds of
+Apparently Healthy Adults: A Systematic Review and Meta-analysis", *Sports Medicine* (https://pubmed.ncbi.nlm.nih.gov/33030707/);
+Boeing (2019) "The Morphology and Circuity of Walkable and Drivable Street Networks", in L. D'Acci (ed.),
+*The Mathematics of Urban Morphology*, Birkhäuser (https://arxiv.org/abs/1708.00836); Renascença, "Autocarros da
+Carris: velocidade média atinge valor mais baixo de sempre", 22 Dec 2025, citing Carris's *Plano de Atividades e
+Orçamento 2026* (https://rr.pt/noticia/pais/2025/12/22/autocarros-da-carris-velocidade-media-atinge-valor-mais-baixo-de-sempre/452695/).
 
 ## Known limitations
 - Straight-line distance ignores hills and the real transit network.
