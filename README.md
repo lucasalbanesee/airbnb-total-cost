@@ -56,7 +56,7 @@ with no API key (`tests/test_app.py` drives the real app end to end).
 ### What `price` means
 Data dictionary: *"daily price in local currency. NOTE: the $ sign is a technical artifact of the export"*. The snapshot's `price_quote_raw` JSON confirms currency **EUR**.
 The price is a quote for one specific check-in date, and `cleaning_fee` / `service_fee` are almost always null in the quotes.
-**So `price` excludes Airbnb's guest service fee and usually the cleaning fee.** The real amount paid is higher. This limitation is shown in the UI.
+**Whether fees are included is not confirmed.** Across ~22,000 quotes the line items never show an Airbnb service fee, show a cleaning fee only twice, and show taxes in about 1 in 12. That fits fees being excluded *or* already built into the price; the data cannot tell which. The UI warns that checkout may cost more.
 
 ## Cleaning rules (`src/load_data.py`, applied in order)
 
@@ -163,7 +163,7 @@ light = cheaper. Left map: nightly price. Right map: total trip cost. For speed,
 drawn (fixed random sample, seed 42); the two compared listings are always drawn, with a dark ring.
 Base map: OpenStreetMap tiles (no API key).
 
-**Warnings always visible**: straight-line approximation; prices exclude fees; any config value marked
+**Warnings always visible**: straight-line approximation; fees not confirmed to be included; any config value marked
 `TO_VERIFY` (none at the moment).
 
 ## LLM layer (`src/explain.py`, `src/dialogue.py`; brief section 6)
@@ -230,6 +230,7 @@ cheaper stay wins, each with a hand check), `outputs/screenshots.md` (screenshot
 | `cleaning.hostel_property_type_contains` / `hostel_title_words_regex` | "hostel" / hostel, dorm, bunk, beliche | Team decision 2026-11-24 (rooms only) |
 | `model.fare_per_trip_eur` | 1.72 | Carris prices table 2026, "Zapping" ([link](https://www.carris.pt/en/discover/prices-table-2026/), accessed 2026-11-24). Card purchase fee not included (TO_VERIFY). Day pass 7.25 not modelled (limitation) |
 | `model.premium_window_eur` | 40 | From brief |
+| `model.rooms_max_guests` | 2 | Design choice / assumption: more guests → entire homes only (room prices may cover one room) |
 | `model.default_value_of_time_eur_per_hour` | 10 | Assumption from brief, per person |
 | `model.detour_factor` | 1.3 | Assumption |
 | `model.walk_speed_kmh` | 4.0 | Assumption (hilly city) |
@@ -244,6 +245,7 @@ cheaper stay wins, each with a hand check), `outputs/screenshots.md` (screenshot
 
 ## Known limitations
 - Straight-line distance ignores hills and the real transit network.
-- `price` excludes Airbnb service fee and (usually) cleaning fee; one quote date, no seasonality.
+- Not confirmed whether `price` includes Airbnb's service and cleaning fees; one quote date, no seasonality.
+- Groups of 3+ guests see only entire homes (`model.rooms_max_guests` = 2): a room's price may cover one room even when `accommodates` counts several. This also drops genuine quadruple rooms.
 - Single-trip fare per leg; a day pass would cap transport cost for transit-heavy days.
 - Snapshot data, not live availability.

@@ -1,6 +1,6 @@
 persona,description,profile_type,nights,guests,stay_budget_eur,interests,mobility,n_sights,n_days,n_candidate_listings,cheapest_price_per_night,pricier_wins_at_0,pricier_wins_at_10,pricier_wins_at_20,pricier_wins_at_30,share_of_sweep_pricier_wins,break_even_vot_eur_per_hour,at_break_even_extra_price_per_night,at_break_even_extra_cash_eur,at_break_even_hours_saved
 backpacker,"Solo backpacker, 3 nights, low budget",simulated profile (not a real user),3,1,210,viewpoints+nightlife,walk_ok,8,3,1811,23.4,False,False,False,True,0.179,24.7,6.6,14.64,0.59
 couple,"Couple city break, 4 nights, mid budget",simulated profile (not a real user),4,2,600,culture+viewpoints,walk_ok,11,3,6806,26.0,False,False,True,True,0.455,16.4,10.5,31.68,0.97
-family,"Family of 4, 5 nights, minimise walking",simulated profile (not a real user),5,4,1250,culture+beaches_river,minimise_walking,9,3,4800,35.67,False,False,True,True,0.336,20.0,4.33,21.65,0.27
-friends,"4 friends, 3 nights, nightlife",simulated profile (not a real user),3,4,750,nightlife+viewpoints,walk_ok,8,3,4679,35.67,False,True,True,True,0.817,5.5,4.33,12.99,0.59
+family,"Family of 4, 5 nights, minimise walking",simulated profile (not a real user),5,4,1250,culture+beaches_river,minimise_walking,9,3,4690,53.0,False,False,False,False,0.0,,,,
+friends,"4 friends, 3 nights, nightlife",simulated profile (not a real user),3,4,750,nightlife+viewpoints,walk_ok,8,3,4568,53.0,False,True,True,True,0.761,7.2,2.0,6.0,0.21
 older_couple,"Older couple, 5 nights, culture, minimise walking",simulated profile (not a real user),5,2,900,culture,minimise_walking,7,2,8336,26.0,False,False,False,False,0.0,,,,

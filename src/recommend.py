@@ -48,10 +48,16 @@ def load_sights(cfg: dict) -> pd.DataFrame:
     return pd.read_csv(ROOT / cfg["data"]["sights_path"], encoding="utf-8")
 
 
-def candidate_set(listings: pd.DataFrame, inp: TripInputs) -> pd.DataFrame:
+def candidate_set(listings: pd.DataFrame, inp: TripInputs, rooms_max_guests: int = 2) -> pd.DataFrame:
     """Listings that fit the group, the budget (+ premium window) and the length of the trip."""
     max_stay = inp.stay_budget_eur + inp.premium_window_eur
     mask = (listings["accommodates"] >= inp.guests) & (listings["price"] * inp.nights <= max_stay)
+    # A room's price may cover only ONE room even when `accommodates` counts several
+    # (e.g. "Rooms in a country house", 35.67 EUR, "accommodates 4"). The data cannot tell
+    # these apart, so larger groups are matched only with entire homes, whose price covers
+    # the whole place. See config: model.rooms_max_guests.
+    if inp.guests > rooms_max_guests:
+        mask &= listings["room_type"] == "Entire home/apt"
     # The trip must fit the host's stay limits: a 7-night minimum cannot be booked for 4 nights,
     # and a 3-night maximum cannot be booked for 5.
     mask &= (listings["minimum_nights"] <= inp.nights) & (listings["maximum_nights"] >= inp.nights)
@@ -80,7 +86,7 @@ def recommend(inp: TripInputs, cfg: dict | None = None, listings: pd.DataFrame |
     days = assign_days(chosen, inp.nights, cfg["itinerary"]["max_sights_per_day"],
                        cfg["itinerary"]["kmeans_random_state"], cfg["itinerary"]["max_day_radius_km"])
 
-    cands = candidate_set(listings, inp)
+    cands = candidate_set(listings, inp, cfg["model"]["rooms_max_guests"])
     if cands.empty:
         return {"ok": False, "message": "No listing fits your group size and budget. "
                                         "Try a higher budget or fewer guests."}

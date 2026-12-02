@@ -185,8 +185,9 @@ def show_results():
     if missing:
         st.warning("⚠️ Some values are not verified yet (TO_VERIFY): " + ", ".join(missing))
     st.info("Distances are **straight-line approximations** (× detour factor), not real routes. "
-            "Nightly prices come from Inside Airbnb and **exclude Airbnb's service fee and usually the "
-            "cleaning fee**, so the real price is higher.")
+            "Nightly prices come from Inside Airbnb. **We could not confirm whether Airbnb's fees are "
+            "included**: the price quotes list no service fee and almost never a cleaning fee, so the "
+            "amount paid at checkout may be higher.")
 
     summary = (f"**Your trip:** {s['nights']} nights · {s['guests']} guest(s) · budget {eur(s['budget'], 0)} "
                f"(+{eur(s['premium'], 0)} for a better location) · {len(sight_ids)} sights · value of time "
@@ -313,7 +314,7 @@ def show_results():
         st.markdown(f"""
 **Formulas** (full version in README.md)
 
-- A listing is a candidate if it sleeps at least {s['guests']} and `nightly price × {s['nights']} ≤ budget + premium window` (€{s['budget'] + s['premium']:,.0f}), and the host allows a {s['nights']}-night stay (minimum and maximum nights).
+- A listing is a candidate if it sleeps at least {s['guests']} and `nightly price × {s['nights']} ≤ budget + premium window` (€{s['budget'] + s['premium']:,.0f}), and the host allows a {s['nights']}-night stay (minimum and maximum nights). Groups of more than {cfg['model']['rooms_max_guests']} guests see only entire homes, because a room's price may cover a single room (assumption).
 - Distance of a leg = straight-line distance × **{p.detour_factor}** (detour factor).
 - A leg is **walked** if its distance ≤ **{p.max_walk_km} km** ({MOBILITY_LABELS[mobility]}): time = distance ÷ **{p.walk_speed_kmh} km/h**, fare €0.
 - Otherwise it is **public transport**: time = distance ÷ **{p.transit_speed_kmh} km/h** + **{p.transit_wait_min} min** waiting, fare **€{p.fare_per_trip_eur}** per person.
@@ -329,7 +330,7 @@ def show_results():
 
 **Explanations:** the "why" paragraphs are template text built from the numbers above. If an Anthropic API key is set, Claude ({cfg['llm']['model']}) rewords them; it sees only the results and every number it writes is checked against them, otherwise the template is shown. Claude is {'ON' if llm_available() else 'OFF (no ANTHROPIC_API_KEY)'} for this session.
 
-**Limitations:** straight lines ignore hills and the real transit network · prices exclude service and usually cleaning fees, and are a single quote date (no seasons) · a day pass (€7.25) could make transit-heavy days cheaper · snapshot data, not live availability.
+**Limitations:** straight lines ignore hills and the real transit network · it is not confirmed whether prices include Airbnb's service and cleaning fees (checkout may cost more), and prices are a single quote date (no seasons) · a day pass (€7.25) could make transit-heavy days cheaper · snapshot data, not live availability.
 """)
 
 

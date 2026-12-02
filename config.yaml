@@ -50,6 +50,12 @@ cleaning:
   hostel_title_words_regex: '\b(?:hostels?|dorms?|bunk\w*|beliches?)\b'
 
 model:
+  # Groups larger than this are matched only with "Entire home/apt". Reason: for private and
+  # hotel rooms the price may cover a single room even when `accommodates` counts several
+  # rooms (found in the 4-friends worked example: "Rooms in a country house", 35.67 EUR,
+  # accommodates 4). The data cannot tell these cases apart. ASSUMPTION / design choice:
+  # it also drops genuine quadruple rooms for groups of 3-4.
+  rooms_max_guests: 2
   # Carris "Prices table 2026", label "Zapping": 1,72 EUR per trip.
   # https://www.carris.pt/en/discover/prices-table-2026/ (accessed 2026-11-24)
   # Team decision: Zapping (stored value on a reusable card) is what a visitor realistically pays.

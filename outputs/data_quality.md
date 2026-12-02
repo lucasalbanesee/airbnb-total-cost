@@ -10,7 +10,7 @@
 
 - Data dictionary: *daily price in local currency; the $ sign is an export artifact*. The `price_quote_raw` JSON reports `currency: EUR` for 22,107 listings.
 - The price comes from a quote for one specific stay date (`price_quote_checkin_date`), so it does not reflect seasonal variation.
-- **Fees:** in the quotes, `cleaning_fee` and `service_fee` are almost always null. So `price` should be read as the nightly rate **excluding Airbnb's guest service fee and (usually) cleaning fee**. The real amount a guest pays is higher. This is a known limitation and will be shown in the UI.
+- **Fees: not confirmed.** The quotes' line items never list an Airbnb service fee, list a cleaning fee only twice, and add taxes in about 1 in 12. That is consistent with fees being excluded *or* already built into the price; the data cannot tell which. So `price` is read as the nightly rate shown in the data, and the UI warns that checkout may cost more.
 
 ## Cleaning steps (in order)
 

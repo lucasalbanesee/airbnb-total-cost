@@ -232,6 +232,17 @@ def test_maximum_nights_must_fit_the_trip():
     assert list(candidate_set(L, inp)["id"]) == [2, 3]
 
 
+def test_groups_above_room_limit_get_entire_homes_only():
+    # A private room "for 4" may be priced per room, so 3+ guests only see entire homes.
+    L = _listings([(1, 38.7, -9.1, 40.0, 4, "Private room", 2),
+                   (2, 38.7, -9.1, 60.0, 4, "Hotel room", 1),
+                   (3, 38.7, -9.1, 90.0, 4, "Entire home/apt", 2)])
+    big = TripInputs(stay_budget_eur=1000, guests=3, sight_ids=["x"])
+    couple = TripInputs(stay_budget_eur=1000, guests=2, sight_ids=["x"])
+    assert list(candidate_set(L, big, rooms_max_guests=2)["id"]) == [3]
+    assert list(candidate_set(L, couple, rooms_max_guests=2)["id"]) == [1, 2, 3]
+
+
 def test_separate_bedrooms_filter():
     L = _listings([(1, 38.7, -9.1, 100.0, 4, "Entire home/apt", 1),
                    (2, 38.7, -9.1, 100.0, 4, "Entire home/apt", 2),

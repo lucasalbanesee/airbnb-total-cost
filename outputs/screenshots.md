@@ -48,7 +48,7 @@ Browser zoom 90% and a wide window make the two maps fit side by side.
 
 ## Caveats to say out loud if asked
 - Distances are straight lines × 1.3, not real routes; Lisbon's hills are not modelled.
-- Prices exclude Airbnb's service fee and usually the cleaning fee; one snapshot date (Sept 2026).
+- Not confirmed whether prices include Airbnb's service and cleaning fees (checkout may cost more); one snapshot date (Sept 2026).
 - Snapshot data: a listing shown may not be available on your dates.
 - Value of time is personal; that is why we show the break-even instead of one answer.
 - Days are grouped by area (≤ 2 km from the day's centre, an assumption); the persona results
