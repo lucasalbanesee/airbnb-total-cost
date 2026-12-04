@@ -122,6 +122,14 @@ that some days cover more than one area. Same days for every listing.
 History: one day per night split Belém over 3 days; the fewest days mixed areas (Padrão with Pink
 Street, 6 km apart). Both fixed 2026-11-24 on Lucas's request.
 
+**Free days (added 2026-12-04):** a stay of N nights has N days out. Every night without a
+sightseeing day adds a "Free day: into the city centre": one round trip from the listing to Praça do
+Comércio (coordinates from `data/sights.csv`, OpenStreetMap), priced like any other leg.
+Why: before, only sightseeing days counted, so 4 central sights on a 4-night stay counted one day of
+travel; each extra night raised the price gap between listings but not the travel, so longer stays
+made location matter *less*, which is backwards. Settings: `itinerary.free_day_trips`,
+`itinerary.free_day_destination` (assumption). Tested in `tests/test_engine.py`.
+
 **Daily route:** listing → all sights of the day → listing, in the order with the **least travel time**
 (exact search over every order; at most 6 sights = 720 orders).
 
@@ -207,10 +215,13 @@ Results (`outputs/persona_results.csv`, chart `outputs/persona_breakeven.png`):
 | Persona | Break-even (€/h per person) |
 |---|---|
 | 4 friends, 3 nights, nightlife | 7.2 |
-| Couple, 4 nights, mid budget | 16.4 |
+| Older couple, 5 nights, culture | 9.6 |
+| Couple, 4 nights, mid budget | 10.5 |
+| Family of 4, 5 nights, minimise walking | 16.1 |
 | Solo backpacker, 3 nights | 24.7 |
-| Family of 4, 5 nights, minimise walking | none up to 30 |
-| Older couple, 5 nights, culture | none up to 30 |
+
+(Since the free-day fix of 2026-12-04. Before it, the family and older couple never switched up to
+€30/h and the couple's break-even was €16.4/h.)
 
 At €0/h the cheapest stay wins for every persona. Re-run the script after any change to
 `config.yaml` or the data; these numbers will change.
@@ -244,6 +255,7 @@ team vote or a survey. Values checked against evidence were all kept, so the res
 | `model.default_mobility` | walk_ok | Claude | Assumption (used until R3 is answered) |
 | `itinerary.max_sights_per_day` | 6 | Lucas | From the brief |
 | `itinerary.max_day_radius_km` | 2.0 | Claude | From our sights: compact days ≤ ~1 km across, mixed days 2.8–6.6 km |
+| `itinerary.free_day_trips` / `free_day_destination` | true / Praça do Comércio | Claude, accepted by Lucas 2026-12-04 | Assumption: N nights = N days out; each day without sights = one round trip to the centre |
 | `visit_minutes` in sights.csv | per row | Claude | Assumption (shown in the plan, not costed) |
 | Persona budgets, nights, interests, walking (`src/experiment.py`) | per persona | Claude | Simulated profiles, not survey data |
 

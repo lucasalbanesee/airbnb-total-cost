@@ -72,6 +72,23 @@ def candidate_set(listings: pd.DataFrame, inp: TripInputs, rooms_max_guests: int
     return out
 
 
+FREE_DAY_NAME = "Free day: into the city centre"
+
+
+def free_days(sights: pd.DataFrame, n_free: int, cfg: dict) -> list[pd.DataFrame]:
+    """One 'day' per night without planned sights: a round trip from the stay to the city centre.
+    Why: a guest goes out every day, not only on sightseeing days. Counting only sightseeing days
+    made location matter LESS for longer stays, which is backwards (config: itinerary.free_day_*)."""
+    it = cfg["itinerary"]
+    if n_free <= 0 or not it.get("free_day_trips", False):
+        return []
+    centre = sights[sights["sight_id"] == it["free_day_destination"]].iloc[[0]].copy()
+    centre["sight_id"] = "free_day_centre"
+    centre["name"] = FREE_DAY_NAME
+    centre["visit_minutes"] = 0  # free time, not a costed visit
+    return [centre.reset_index(drop=True) for _ in range(n_free)]
+
+
 def recommend(inp: TripInputs, cfg: dict | None = None, listings: pd.DataFrame | None = None,
               sights: pd.DataFrame | None = None) -> dict:
     """Run the whole engine. Returns a dict with everything the UI needs."""
@@ -85,6 +102,8 @@ def recommend(inp: TripInputs, cfg: dict | None = None, listings: pd.DataFrame |
     chosen = sights[sights["sight_id"].isin(inp.sight_ids)].reset_index(drop=True)
     days = assign_days(chosen, inp.nights, cfg["itinerary"]["max_sights_per_day"],
                        cfg["itinerary"]["kmeans_random_state"], cfg["itinerary"]["max_day_radius_km"])
+
+    days = days + free_days(sights, inp.nights - len(days), cfg)
 
     cands = candidate_set(listings, inp, cfg["model"]["rooms_max_guests"])
     if cands.empty:

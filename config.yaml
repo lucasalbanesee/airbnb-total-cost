@@ -101,6 +101,13 @@ itinerary:
   # of its day's centre; otherwise a day is added (up to the number of nights). Measured on our
   # sights: compact days (Belem, Baixa/Chiado) are <= ~1 km; mixed days were 2.8-6.6 km.
   max_day_radius_km: 2.0
+  # ASSUMPTION, Claude's proposal accepted by Lucas (2026-12-04): a stay of N nights has N days
+  # out. Days with no planned sights still include ONE round trip from the stay to the city
+  # centre (dinner, shopping, a walk). Without this, only sightseeing days counted, so a longer
+  # stay made location matter LESS (the extra nights raised the price gap but not the travel).
+  # Destination: Praça do Comércio, whose coordinates come from OpenStreetMap via data/sights.csv.
+  free_day_trips: true
+  free_day_destination: praca_comercio
 
 llm:
   # Optional LLM layer (brief, section 6). Used ONLY if the environment variable ANTHROPIC_API_KEY

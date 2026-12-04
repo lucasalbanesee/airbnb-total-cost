@@ -13,34 +13,35 @@ Candidates: 6,806 listings. Days (same for every listing):
 - Day 1: Mosteiro dos Jerónimos, Torre de Belém, Padrão dos Descobrimentos, MAAT (Museum of Art Architecture and Technology)
 - Day 2: Miradouro da Senhora do Monte, Miradouro de São Pedro de Alcântara, Elevador de Santa Justa
 - Day 3: Praça do Comércio, Castelo de São Jorge, Sé de Lisboa (Lisbon Cathedral), Miradouro de Santa Luzia
+- Day 4: Free day: into the city centre
 
 | | Cheapest per night | Best total cost | Difference |
 |---|---|---|---|
 | Nightly price | €26.00 | €36.50 | +10.50 |
 | Stay | €104.00 | €146.00 | +42.00 |
-| Transport | €24.08 | €13.76 | -10.32 |
-| Time (valued) | €191.54 | €152.79 | -38.76 |
-| Cash (stay + transport) | €128.08 | €159.76 | +31.68 |
-| **Total** | €319.62 | €312.55 | -7.08 |
-| Travel hours | 4.79 | 3.82 | -0.97 |
-| Transit trips | 7 | 4 | -3 |
+| Transport | €30.96 | €20.64 | -10.32 |
+| Time (valued) | €233.03 | €172.90 | -60.13 |
+| Cash (stay + transport) | €134.96 | €166.64 | +31.68 |
+| **Total** | €367.99 | €339.54 | -28.45 |
+| Travel hours | 5.83 | 4.32 | -1.50 |
+| Transit trips | 9 | 6 | -3 |
 
 - Cheapest: [Quarto Duplo Avenidas Novas](https://www.airbnb.com/rooms/1530291137285935178) · Avenidas Novas · Private room
 - Best total: [Cosy Room in Graça (Lisbon Downtown)](https://www.airbnb.com/rooms/1558745388502217304) · São Vicente · Private room
 
-**Verdict (as shown in the app):** The better-located listing wins for your trip. Compared with the cheapest listing: stay EUR 42.00 more, transport EUR 10.32 less, travel time 1.0 hours less (worth EUR 38.76 less at EUR 20/hour per person). Total saving: EUR 7.08. In cash alone you pay EUR 31.68 more; the saving is in your time, not your wallet.
+**Verdict (as shown in the app):** The better-located listing wins for your trip. Compared with the cheapest listing: stay EUR 42.00 more, transport EUR 10.32 less, travel time 1.5 hours less (worth EUR 60.13 less at EUR 20/hour per person). Total saving: EUR 28.45. In cash alone you pay EUR 31.68 more; the saving is in your time, not your wallet.
 
 **Hand check, best listing** (from its day plan and config.yaml only):
 - stay = €36.50 × 4 nights = **€146.00**
-- transport = 4 transit legs × €1.72 × 2 guests = **€13.76**
-- time = 3.820 h × €20/h × 2 guests = **€152.79**
-- total = **€312.55** (engine: €312.55) · cash only = €159.76
+- transport = 6 transit legs × €1.72 × 2 guests = **€20.64**
+- time = 4.323 h × €20/h × 2 guests = **€172.90**
+- total = **€339.54** (engine: €339.54) · cash only = €166.64
 
 **Hand check, cheapest listing:**
 - stay = €26.00 × 4 nights = **€104.00**
-- transport = 7 transit legs × €1.72 × 2 guests = **€24.08**
-- time = 4.789 h × €20/h × 2 guests = **€191.54**
-- total = **€319.62** (engine: €319.62) · cash only = €128.08
+- transport = 9 transit legs × €1.72 × 2 guests = **€30.96**
+- time = 5.826 h × €20/h × 2 guests = **€233.03**
+- total = **€367.99** (engine: €367.99) · cash only = €134.96
 
 ## Example B: the cheaper stay wins
 
@@ -52,17 +53,18 @@ Candidates: 6,806 listings. Days (same for every listing):
 - Day 1: Mosteiro dos Jerónimos, Torre de Belém, Padrão dos Descobrimentos, MAAT (Museum of Art Architecture and Technology)
 - Day 2: Miradouro da Senhora do Monte, Miradouro de São Pedro de Alcântara, Elevador de Santa Justa
 - Day 3: Praça do Comércio, Castelo de São Jorge, Sé de Lisboa (Lisbon Cathedral), Miradouro de Santa Luzia
+- Day 4: Free day: into the city centre
 
 | | Cheapest per night | Best total cost | Difference |
 |---|---|---|---|
 | Nightly price | €26.00 | €26.00 | +0.00 |
 | Stay | €104.00 | €104.00 | +0.00 |
-| Transport | €24.08 | €24.08 | +0.00 |
-| Time (valued) | €95.77 | €95.77 | +0.00 |
-| Cash (stay + transport) | €128.08 | €128.08 | +0.00 |
-| **Total** | €223.85 | €223.85 | +0.00 |
-| Travel hours | 4.79 | 4.79 | +0.00 |
-| Transit trips | 7 | 7 | +0 |
+| Transport | €30.96 | €30.96 | +0.00 |
+| Time (valued) | €116.52 | €116.52 | +0.00 |
+| Cash (stay + transport) | €134.96 | €134.96 | +0.00 |
+| **Total** | €251.48 | €251.48 | +0.00 |
+| Travel hours | 5.83 | 5.83 | +0.00 |
+| Transit trips | 9 | 9 | +0 |
 
 - Cheapest: [Quarto Duplo Avenidas Novas](https://www.airbnb.com/rooms/1530291137285935178) · Avenidas Novas · Private room
 - Best total: [Quarto Duplo Avenidas Novas](https://www.airbnb.com/rooms/1530291137285935178) · Avenidas Novas · Private room
@@ -71,14 +73,14 @@ Candidates: 6,806 listings. Days (same for every listing):
 
 **Hand check, best listing** (from its day plan and config.yaml only):
 - stay = €26.00 × 4 nights = **€104.00**
-- transport = 7 transit legs × €1.72 × 2 guests = **€24.08**
-- time = 4.789 h × €10/h × 2 guests = **€95.77**
-- total = **€223.85** (engine: €223.85) · cash only = €128.08
+- transport = 9 transit legs × €1.72 × 2 guests = **€30.96**
+- time = 5.826 h × €10/h × 2 guests = **€116.52**
+- total = **€251.48** (engine: €251.48) · cash only = €134.96
 
-**Runner-up (rank 2):** [Lisbon metro room 6](https://www.airbnb.com/rooms/1561230335972452199) · Arroios · €30.00/night. It saves 0.47 h of travel (worth €9.46) but costs €16.00 more in cash, so its total is €6.54 higher.
+**Runner-up (rank 2):** [Lisbon metro room 6](https://www.airbnb.com/rooms/1561230335972452199) · Arroios · €30.00/night. It saves 0.76 h of travel (worth €15.27) but costs €16.00 more in cash, so its total is €0.73 higher.
 
 **Hand check, runner-up:**
 - stay = €30.00 × 4 nights = **€120.00**
-- transport = 7 transit legs × €1.72 × 2 guests = **€24.08**
-- time = 4.316 h × €10/h × 2 guests = **€86.31**
-- total = **€230.39** (engine: €230.39) · cash only = €144.08
+- transport = 9 transit legs × €1.72 × 2 guests = **€30.96**
+- time = 5.062 h × €10/h × 2 guests = **€101.24**
+- total = **€252.20** (engine: €252.20) · cash only = €150.96

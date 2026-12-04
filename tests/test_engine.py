@@ -10,7 +10,7 @@ import pytest
 
 from src.cost_model import trip_costs
 from src.itinerary import assign_days, best_day_routes, best_middle_paths, spread_km
-from src.recommend import TripInputs, candidate_set, compare, load_config, recommend, verdict
+from src.recommend import TripInputs, candidate_set, compare, free_days, load_config, recommend, verdict
 from src.routing import RoutingParams, haversine_km, leg_fare, leg_hours, route_km
 
 P = RoutingParams(detour_factor=1.3, walk_speed_kmh=4.0, transit_speed_kmh=15,
@@ -287,3 +287,38 @@ def test_end_to_end_real_data_runs():
     assert res["n_candidates"] > 0
     assert res["ranked"]["total_cost"].is_monotonic_increasing
     assert len(res["plan"]) >= 1
+
+
+# ------------------------------------------------------------------ free days (added 2026-12-04)
+def test_stay_has_one_day_per_night_with_free_days_to_the_centre():
+    # 4 central sights fit in 1 sightseeing day; a 4-night stay must still count 4 days out.
+    cfg = load_config()
+    inp = TripInputs(stay_budget_eur=2500, nights=4, guests=2, value_of_time_eur_per_hour=25,
+                     sight_ids=["castelo_sao_jorge", "se_lisboa", "praca_comercio", "miradouro_santa_luzia"],
+                     mobility="walk_ok")
+    res = recommend(inp, cfg)
+    names = [list(d["name"]) for d in res["days"]]
+    assert len(res["days"]) == 4
+    assert sum(n == ["Free day: into the city centre"] for n in names) == 3
+
+
+def test_longer_stay_makes_location_matter_more():
+    # Two listings, one next to the centre and one far away, one sight in the centre.
+    # The far listing's travel-hours gap must GROW with the number of nights (it used to stay flat).
+    centre = _sights([(38.7077, -9.1365)]).assign(sight_id="praca_comercio")
+    cfg = {"itinerary": {"free_day_trips": True, "free_day_destination": "praca_comercio"}}
+    L = _listings([(1, 38.7080, -9.1370, 50.0, 2, "Entire home/apt", 1),   # central
+                   (2, 38.7600, -9.1900, 40.0, 2, "Entire home/apt", 1)])  # ~7 km out
+
+    def gap(nights):
+        days = [centre] + free_days(centre, nights - 1, cfg)
+        out = trip_costs(L, days, nights, 2, 20, P).set_index("id")
+        return out.loc[2, "travel_hours"] - out.loc[1, "travel_hours"]
+
+    assert gap(4) > gap(2) > gap(1) > 0
+
+
+def test_free_days_can_be_switched_off():
+    centre = _sights([(38.7077, -9.1365)]).assign(sight_id="praca_comercio")
+    off = {"itinerary": {"free_day_trips": False, "free_day_destination": "praca_comercio"}}
+    assert free_days(centre, 3, off) == []

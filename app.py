@@ -289,7 +289,9 @@ def show_results():
     # ---- day-by-day plan
     st.header("Day-by-day plan for the best listing")
     st.caption("Sights are grouped into days by area (same days for every listing); "
-               "each day is ordered for the least travel time from and back to the listing.")
+               "each day is ordered for the least travel time from and back to the listing. "
+               "A stay of N nights has N days out: days without planned sights count one round trip "
+               "to the city centre (Praça do Comércio).")
     limit = cfg["itinerary"]["max_day_radius_km"]
     if any(spread_km(d) > limit for d in res["days"]):
         st.caption(f"ℹ️ Some days cover more than one area: with {len(sight_ids)} sights, "
@@ -318,13 +320,14 @@ def show_results():
 - Distance of a leg = straight-line distance × **{p.detour_factor}** (detour factor).
 - A leg is **walked** if its distance ≤ **{p.max_walk_km} km** ({MOBILITY_LABELS[mobility]}): time = distance ÷ **{p.walk_speed_kmh} km/h**, fare €0.
 - Otherwise it is **public transport**: time = distance ÷ **{p.transit_speed_kmh} km/h** + **{p.transit_wait_min} min** waiting, fare **€{p.fare_per_trip_eur}** per person.
+- Days out = {s['nights']} (one per night). Days without planned sights count **one round trip to the city centre** (Praça do Comércio), because guests go out every day (assumption).
 - `stay = nightly price × nights`
 - `transport = number of transit trips × €{p.fare_per_trip_eur} × {s['guests']} guests`
 - `time = travel hours × €{vot:.0f}/h × {s['guests']} guests`
 - `total = stay + transport + time` (used for the ranking) · `cash = stay + transport`
 - Sight tickets are not included: they cost the same whichever listing you choose.
 
-**Assumptions (proposed by Claude and checked against published evidence where it exists; none measured for Lisbon):** detour factor {p.detour_factor}, walking speed {p.walk_speed_kmh} km/h, transit speed {p.transit_speed_kmh} km/h, waiting time {p.transit_wait_min} min, walking limits {m['max_walk_km']['walk_ok']} km (walking fine) / {m['max_walk_km']['minimise_walking']} km (minimise walking), default value of time €{m['default_value_of_time_eur_per_hour']}/h, visit times per sight, price range €{cfg['cleaning']['price_min_eur']}–{cfg['cleaning']['price_max_eur']}/night kept.
+**Assumptions (proposed by Claude and checked against published evidence where it exists; none measured for Lisbon):** detour factor {p.detour_factor}, walking speed {p.walk_speed_kmh} km/h, transit speed {p.transit_speed_kmh} km/h, waiting time {p.transit_wait_min} min, walking limits {m['max_walk_km']['walk_ok']} km (walking fine) / {m['max_walk_km']['minimise_walking']} km (minimise walking), default value of time €{m['default_value_of_time_eur_per_hour']}/h, one round trip to the city centre on each day without planned sights, visit times per sight, price range €{cfg['cleaning']['price_min_eur']}–{cfg['cleaning']['price_max_eur']}/night kept.
 
 **Sourced values:** fare €{p.fare_per_trip_eur} = Carris "Zapping" single trip, [prices table 2026](https://www.carris.pt/en/discover/prices-table-2026/) (accessed 2026-11-24). Listings: [Inside Airbnb](https://insideairbnb.com/get-the-data/) Lisbon snapshot {cfg['data']['snapshot_date']} (CC BY 4.0), city of Lisboa only, shared rooms and month-long price quotes excluded. Sight coordinates: OpenStreetMap.
 

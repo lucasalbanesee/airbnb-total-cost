@@ -70,6 +70,6 @@ def test_worked_examples_match_the_app(persona):
     text = page_text(at)
     assert "6,806 listings fit" in text
     if persona == "A":
-        assert any("better-located listing wins" in s.value and "EUR 7.08" in s.value for s in at.success)
+        assert any("better-located listing wins" in s.value and "EUR 28.45" in s.value for s in at.success)
     else:
         assert any("Stay with the cheaper listing" in i.value for i in at.info)
