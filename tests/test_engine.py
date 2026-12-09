@@ -10,7 +10,8 @@ import pytest
 
 from src.cost_model import trip_costs
 from src.itinerary import assign_days, best_day_routes, best_middle_paths, spread_km
-from src.recommend import TripInputs, candidate_set, compare, free_days, load_config, recommend, verdict
+from src.recommend import (TripInputs, break_even_vs, candidate_set, closest_alternative, compare,
+                           free_days, load_config, load_sights, recommend, verdict, vot_text)
 from src.routing import RoutingParams, haversine_km, leg_fare, leg_hours, route_km
 
 P = RoutingParams(detour_factor=1.3, walk_speed_kmh=4.0, transit_speed_kmh=15,
@@ -261,7 +262,7 @@ def _row(**kw):
 def test_verdict_cheaper_wins_when_same_listing():
     r = _row()
     assert verdict(r, r, 10)["winner"] == "cheaper"
-    assert "Stay with the cheaper listing" in verdict(r, r, 10)["text"]
+    assert "Your cheapest option is also your best total trip cost" in verdict(r, r, 10)["text"]
 
 
 def test_verdict_pricier_mentions_cash_honestly():
@@ -275,6 +276,19 @@ def test_verdict_pricier_mentions_cash_honestly():
     assert "stay EUR 40.00 more" in v["text"]
     assert "travel time 3.5 hours less" in v["text"]
     assert compare(cheap, best)["stay_cost"] == 40
+
+
+def test_too_many_sights_for_the_nights_returns_a_message_not_a_crash():
+    # Found by src/stress_test.py: 1 night with 12 sights raised an uncaught ValueError.
+    cfg = load_config()
+    sights = load_sights(cfg)["sight_id"].tolist()[:12]
+    res = recommend(TripInputs(stay_budget_eur=600, nights=1, guests=2, sight_ids=sights), cfg)
+    assert not res["ok"]
+    assert "12 sights do not fit in 1 night(s)" in res["message"]
+    assert "at most 6 sights" in res["message"]
+    # Exactly at the limit (6 a night) still works.
+    res = recommend(TripInputs(stay_budget_eur=600, nights=2, guests=2, sight_ids=sights), cfg)
+    assert res["ok"]
 
 
 def test_end_to_end_real_data_runs():
@@ -322,3 +336,67 @@ def test_free_days_can_be_switched_off():
     centre = _sights([(38.7077, -9.1365)]).assign(sight_id="praca_comercio")
     off = {"itinerary": {"free_day_trips": False, "free_day_destination": "praca_comercio"}}
     assert free_days(centre, 3, off) == []
+
+
+# ------------------------------------------------------------------ cheapest = best (added 2026-12-09)
+def _example_with_vot(v):
+    # The case Lucas found in the app: 3 nights, 1 guest, EUR 750, Culture + Viewpoints, walking fine.
+    from src.dialogue import sights_for_tags
+    cfg = load_config()
+    sights = load_sights(cfg)
+    inp = TripInputs(stay_budget_eur=750, nights=3, guests=1, premium_window_eur=40,
+                     sight_ids=sights_for_tags(sights, ["culture", "viewpoints"]),
+                     value_of_time_eur_per_hour=v, mobility="walk_ok")
+    return recommend(inp, cfg)
+
+
+def test_cheapest_is_best_gets_closest_alternative_and_exact_break_even():
+    res = _example_with_vot(14.0)
+    assert res["cheapest_is_best"]
+    best, alt = res["best"], res["alternative"]
+    assert best["price"] == 23.4 and alt["price"] == 30.0
+    assert alt["price"] > best["price"]
+    # The alternative is the lowest total among pricier listings.
+    pricier = res["ranked"][res["ranked"]["price"] > best["price"]]
+    assert alt["id"] == pricier.sort_values(["total_cost", "id"]).iloc[0]["id"]
+    assert res["alternative_comparison"]["total_cost"] > 0  # it loses at EUR 14/h
+    be = res["break_even"]
+    assert be["status"] == "ok"
+    assert round(be["value_of_time"], 2) == 22.25
+    # The break-even is real: just below it the cheapest still wins, just above a pricier stay wins.
+    assert _example_with_vot(22.24)["cheapest_is_best"]
+    above = _example_with_vot(22.26)
+    assert not above["cheapest_is_best"] and above["best"]["price"] > above["cheapest"]["price"]
+    assert "Your cheapest option is also your best" in res["verdict"]["text"]
+
+
+def test_different_listings_keep_the_two_listing_comparison():
+    res = _example_with_vot(30.0)
+    assert not res["cheapest_is_best"]
+    assert res["alternative"] is None and res["break_even"] is None
+    assert "better-located listing wins" in res["verdict"]["text"]
+
+
+def test_same_price_tie_is_not_called_better_located():
+    cheap = _row(id=1, price=50, stay_cost=200, total_cost=300, cash_cost=230, transport_cost=30,
+                 time_cost=70, travel_hours=3.5, transit_legs=9)
+    other = _row(id=2, price=50, stay_cost=200, total_cost=290, cash_cost=220, transport_cost=20,
+                 time_cost=70, travel_hours=3.5, transit_legs=6)
+    text = verdict(cheap, other, 10)["text"]
+    assert text.startswith("Another listing at the same nightly price wins")
+    assert "better-located" not in text
+
+
+def test_break_even_edge_cases():
+    c = _row(id=1, price=50, cash_cost=200, travel_hours=3.0)
+    slower = _row(id=2, price=60, cash_cost=240, travel_hours=4.0)
+    faster = _row(id=3, price=60, cash_cost=240, travel_hours=2.0)
+    assert break_even_vs(pd.DataFrame([c]), c, 2) == {"status": "no_pricier"}
+    assert break_even_vs(pd.DataFrame([c, slower]), c, 2) == {"status": "none_faster"}
+    # (240 - 200) / ((3 - 2) * 2 guests) = EUR 20/h
+    assert break_even_vs(pd.DataFrame([c, slower, faster]), c, 2) == {"status": "ok", "value_of_time": 20.0}
+    assert closest_alternative(pd.DataFrame([c]), c) is None
+
+
+def test_value_of_time_is_shown_as_typed():
+    assert vot_text(20.0) == "20" and vot_text(22.3) == "22.3" and vot_text(7.25) == "7.25"

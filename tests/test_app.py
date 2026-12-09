@@ -72,4 +72,18 @@ def test_worked_examples_match_the_app(persona):
     if persona == "A":
         assert any("better-located listing wins" in s.value and "EUR 28.45" in s.value for s in at.success)
     else:
-        assert any("Stay with the cheaper listing" in i.value for i in at.info)
+        assert any("Your cheapest option is also your best" in i.value for i in at.info)
+        # Never compares a listing with itself: the closest alternative is shown instead.
+        assert any("closest alternative" in h.value for h in at.subheader)
+
+
+def test_too_many_sights_shows_a_message_not_a_crash():
+    # Found by src/stress_test.py: 1 night + "Culture" (7 sights, max 6 a day) crashed the app.
+    at = start()
+    by_label(at.number_input, "Nights").set_value(1)
+    by_label(at.number_input, "Stay budget").set_value(300)
+    by_label(at.button, "Find my best stay").click().run()
+    for answer in ["Culture", "€10", "Walking is fine"]:
+        by_label(at.button, answer).click().run()
+        assert not at.exception
+    assert any("do not fit in 1 night(s)" in e.value for e in at.error)

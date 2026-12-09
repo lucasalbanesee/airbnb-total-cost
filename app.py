@@ -11,6 +11,7 @@ Three screens, kept in st.session_state["stage"]:
 Every number shown comes from src/recommend.py (formulas in README.md, values in config.yaml).
 """
 import json
+import math
 
 import pandas as pd
 import streamlit as st
@@ -21,7 +22,7 @@ from src.dialogue import (TAG_LABELS, apply_answer, available_tags, next_questio
 from src.explain import explain, llm_available, results_payload
 from src.itinerary import spread_km
 from src.maps import build_map
-from src.recommend import TripInputs, load_config, load_listings, load_sights, recommend
+from src.recommend import TripInputs, load_config, load_listings, load_sights, recommend, vot_text
 
 st.set_page_config(page_title="Total Trip Cost · Lisbon", page_icon="🧳", layout="wide")
 
@@ -191,7 +192,7 @@ def show_results():
 
     summary = (f"**Your trip:** {s['nights']} nights · {s['guests']} guest(s) · budget {eur(s['budget'], 0)} "
                f"(+{eur(s['premium'], 0)} for a better location) · {len(sight_ids)} sights · value of time "
-               f"€{vot:.0f}/h per person · {MOBILITY_LABELS[mobility]}")
+               f"€{vot_text(vot)}/h per person · {MOBILITY_LABELS[mobility]}")
     if s["room_type"]:
         summary += f" · {s['room_type']}"
     if s["need_separate_bedrooms"]:
@@ -214,25 +215,64 @@ def show_results():
     box = st.success if res["verdict"]["winner"] == "pricier" else st.info
     box(res["verdict"]["text"])
 
-    st.subheader("Cheapest nightly price vs. best total trip cost")
     rows = [("Nightly price", "price"), ("Stay", "stay_cost"), ("Transport (fares)", "transport_cost"),
             ("Your time (valued)", "time_cost"), ("Cash you pay (stay + transport)", "cash_cost"),
             ("Total trip cost", "total_cost")]
-    card = pd.DataFrame({
-        "": [r[0] for r in rows] + ["Travel time (hours)", "Transit trips"],
-        "Cheapest per night": [eur(cheap[k]) for _, k in rows] + [f"{cheap['travel_hours']:.1f}",
-                                                                   f"{cheap['transit_legs']:.0f}"],
-        "Best total cost": [eur(best[k]) for _, k in rows] + [f"{best['travel_hours']:.1f}",
-                                                              f"{best['transit_legs']:.0f}"],
-        "Difference (best − cheapest)": [f"{diff[k]:+,.2f} €" for _, k in rows] +
-                                        [f"{diff['travel_hours']:+.1f}", f"{diff['transit_legs']:+.0f}"],
-    })
-    st.dataframe(card, hide_index=True, width="stretch")
-    c1, c2 = st.columns(2)
-    c1.markdown(f"**Cheapest per night:** [{cheap['name']}]({cheap['listing_url']}) · "
-                f"{cheap['neighbourhood_cleansed']} · {cheap['room_type']}")
-    c2.markdown(f"**Best total cost:** [{best['name']}]({best['listing_url']}) · "
-                f"{best['neighbourhood_cleansed']} · {best['room_type']}")
+
+    def card(left, right, d, left_title, right_title, diff_title):
+        """Two listings side by side with the difference (right − left), every row from the engine."""
+        return pd.DataFrame({
+            "": [r[0] for r in rows] + ["Travel time (hours)", "Transit trips"],
+            left_title: [eur(left[k]) for _, k in rows] + [f"{left['travel_hours']:.2f}",
+                                                          f"{left['transit_legs']:.0f}"],
+            right_title: [eur(right[k]) for _, k in rows] + [f"{right['travel_hours']:.2f}",
+                                                            f"{right['transit_legs']:.0f}"],
+            diff_title: [f"{d[k]:+,.2f} €" for _, k in rows] +
+                        [f"{d['travel_hours']:+.2f}", f"{d['transit_legs']:+.0f}"],
+        })
+
+    def link(label, row):
+        return (f"**{label}:** [{row['name']}]({row['listing_url']}) · "
+                f"{row['neighbourhood_cleansed']} · {row['room_type']}")
+
+    if not res["cheapest_is_best"]:
+        st.subheader("Cheapest nightly price vs. best total trip cost")
+        st.dataframe(card(cheap, best, diff, "Cheapest per night", "Best total cost",
+                          "Difference (best − cheapest)"), hide_index=True, width="stretch")
+        c1, c2 = st.columns(2)
+        c1.markdown(link("Cheapest per night", cheap))
+        c2.markdown(link("Best total cost", best))
+    else:
+        # The cheapest IS the best: compare it with the closest pricier stay, never with itself.
+        alt, be = res["alternative"], res["break_even"]
+        if alt is None:
+            st.subheader("Your best stay (also the cheapest)")
+            st.caption("No listing with a higher nightly price fits your group and budget, "
+                       "so there is no alternative to compare with.")
+            one = card(best, best, {k: 0.0 for k in diff}, "Your best stay", "_", "__")
+            st.dataframe(one[["", "Your best stay"]], hide_index=True, width="stretch")
+            st.markdown(link("Your best stay", best))
+        else:
+            st.subheader("Your best stay (also the cheapest) vs. the closest alternative")
+            st.dataframe(card(best, alt, res["alternative_comparison"],
+                              "Your best (cheapest)", "Closest alternative",
+                              "Difference (alternative − best)"), hide_index=True, width="stretch")
+            c1, c2 = st.columns(2)
+            c1.markdown(link("Your best (cheapest)", best))
+            c2.markdown(link("Closest alternative", alt))
+            st.caption("Closest alternative = the stay with the lowest total trip cost among those "
+                       "with a higher nightly price.")
+        if be["status"] == "ok":
+            # Rounded UP to the cent, so at the value shown a pricier stay really does win.
+            v = math.ceil(be["value_of_time"] * 100 - 1e-9) / 100
+            if v <= 50:
+                st.info(f"ℹ️ A pricier, better-located stay would beat this one if your time were "
+                        f"worth **€{v:,.2f}/hour per person or more** (you entered €{vot_text(vot)}).")
+            else:
+                st.info(f"ℹ️ A pricier stay would only beat this one above €{v:,.2f}/hour per person, "
+                        "more than the app's maximum of €50.")
+        elif be["status"] == "none_faster":
+            st.info("ℹ️ No pricier stay saves you travel time, so this one wins at any value of time.")
 
     # ---- top 5
     st.header("Top 5 by total trip cost")
@@ -283,7 +323,8 @@ def show_results():
                 f"border-radius:2px;margin:0 4px 0 10px;vertical-align:middle'></span>{t}"
                 for c, t in legend), unsafe_allow_html=True)
     st.caption("Light = cheaper, dark = more expensive (5 equal-count groups of all candidate listings). "
-               "Large ringed dots = the two listings compared above. ★ = your sights. "
+               "Large ringed dots = the best total and the cheapest nightly listing (one dot when they are the "
+               "same listing). ★ = your sights. "
                "Up to 2,000 listings are drawn for speed.")
 
     # ---- day-by-day plan
@@ -323,7 +364,7 @@ def show_results():
 - Days out = {s['nights']} (one per night). Days without planned sights count **one round trip to the city centre** (Praça do Comércio), because guests go out every day (assumption).
 - `stay = nightly price × nights`
 - `transport = number of transit trips × €{p.fare_per_trip_eur} × {s['guests']} guests`
-- `time = travel hours × €{vot:.0f}/h × {s['guests']} guests`
+- `time = travel hours × €{vot_text(vot)}/h × {s['guests']} guests`
 - `total = stay + transport + time` (used for the ranking) · `cash = stay + transport`
 - Sight tickets are not included: they cost the same whichever listing you choose.
 

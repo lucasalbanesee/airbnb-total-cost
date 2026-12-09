@@ -100,6 +100,14 @@ def recommend(inp: TripInputs, cfg: dict | None = None, listings: pd.DataFrame |
     mobility = inp.mobility or cfg["model"]["default_mobility"]
     p = RoutingParams.from_config(cfg, mobility)
     chosen = sights[sights["sight_id"].isin(inp.sight_ids)].reset_index(drop=True)
+    # At most `max_sights_per_day` sights a day and one day per night. Too many sights used to
+    # raise an error that crashed the app (found by src/stress_test.py); now the guest is told.
+    per_day = cfg["itinerary"]["max_sights_per_day"]
+    if len(chosen) > per_day * inp.nights:
+        return {"ok": False, "message": (
+            f"{len(chosen)} sights do not fit in {inp.nights} night(s): the plan has at most "
+            f"{per_day} sights a day, so {inp.nights} night(s) fit at most {per_day * inp.nights} "
+            "sights. Choose fewer sights or add nights.")}
     days = assign_days(chosen, inp.nights, cfg["itinerary"]["max_sights_per_day"],
                        cfg["itinerary"]["kmeans_random_state"], cfg["itinerary"]["max_day_radius_km"])
 
@@ -115,6 +123,10 @@ def recommend(inp: TripInputs, cfg: dict | None = None, listings: pd.DataFrame |
     ranked = ranked.sort_values(["total_cost", "id"]).reset_index(drop=True)
     best = ranked.iloc[0]
     cheapest = ranked.sort_values(["price", "total_cost", "id"]).iloc[0]
+    # When the cheapest is also the best, the page compares it with the closest alternative
+    # instead of with itself (found by src/stress_test.py: about half of all searches).
+    same = best["id"] == cheapest["id"]
+    alternative = closest_alternative(ranked, cheapest) if same else None
 
     return {
         "ok": True,
@@ -128,9 +140,18 @@ def recommend(inp: TripInputs, cfg: dict | None = None, listings: pd.DataFrame |
         "cheapest": cheapest,
         "comparison": compare(cheapest, best),
         "verdict": verdict(cheapest, best, inp.value_of_time_eur_per_hour),
+        "cheapest_is_best": bool(same),
+        "alternative": alternative,
+        "alternative_comparison": None if alternative is None else compare(best, alternative),
+        "break_even": break_even_vs(ranked, cheapest, inp.guests) if same else None,
         "plan": plan_for_listing(best, days, p),
         "n_candidates": len(ranked),
     }
+
+
+def vot_text(v: float) -> str:
+    """Value of time as the guest typed it: 20 -> '20', 22.3 -> '22.3' (never rounded to 22)."""
+    return f"{v:.2f}".rstrip("0").rstrip(".")
 
 
 def compare(cheapest: pd.Series, best: pd.Series) -> dict:
@@ -140,12 +161,42 @@ def compare(cheapest: pd.Series, best: pd.Series) -> dict:
     return {c: float(best[c] - cheapest[c]) for c in cols}
 
 
+def closest_alternative(ranked: pd.DataFrame, cheapest: pd.Series) -> pd.Series | None:
+    """The stay with the lowest total among those with a HIGHER nightly price than the cheapest:
+    the pricier stay that comes closest to beating it. None if no pricier listing fits."""
+    pricier = ranked[ranked["price"] > cheapest["price"]]  # `ranked` is already sorted by total, id
+    return None if pricier.empty else pricier.iloc[0]
+
+
+def break_even_vs(ranked: pd.DataFrame, cheapest: pd.Series, guests: int) -> dict:
+    """Lowest value of time (EUR/hour per person) at which SOME pricier listing's total would
+    drop below this listing's total. Exact, from the README formulas only:
+
+        total(v) = cash_cost + travel_hours * v * guests
+        listing j ties the cheapest c when  v = (cash_j - cash_c) / ((hours_c - hours_j) * guests)
+
+    Only pricier listings that save travel time (hours_j < hours_c) can ever win. Above the
+    returned value at least one pricier stay beats this one (it may be a different stay from the
+    closest alternative shown, which is the closest one at the guest's own value of time)."""
+    pricier = ranked[ranked["price"] > cheapest["price"]]
+    if pricier.empty:
+        return {"status": "no_pricier"}
+    faster = pricier[pricier["travel_hours"] < cheapest["travel_hours"]]
+    if faster.empty:
+        return {"status": "none_faster"}
+    v = (faster["cash_cost"] - cheapest["cash_cost"]) / (
+        (cheapest["travel_hours"] - faster["travel_hours"]) * guests)
+    return {"status": "ok", "value_of_time": float(v.min())}
+
+
 def verdict(cheapest: pd.Series, best: pd.Series, value_of_time: float) -> dict:
     """Plain-language verdict. Every number comes from the two rows, nothing else."""
     if best["id"] == cheapest["id"]:
+        # One listing, not two: never word it as a comparison between two stays.
         return {
             "winner": "cheaper",
-            "text": "Stay with the cheaper listing; the better location is not worth it for your trip.",
+            "text": "Your cheapest option is also your best total trip cost: no pricier, "
+                    "better-located stay is worth it for your trip.",
         }
     d = compare(cheapest, best)
 
@@ -157,11 +208,12 @@ def verdict(cheapest: pd.Series, best: pd.Series, value_of_time: float) -> dict:
         return f"{unit_before}{abs(x):{fmt}}{unit_after} {word}"
 
     text = (
-        f"The better-located listing wins for your trip. Compared with the cheapest listing: "
+        f"{'Another listing at the same nightly price' if round(d['price'], 2) == 0 else 'The better-located listing'}"
+        f" wins for your trip. Compared with the cheapest listing: "
         f"stay {diff(d['stay_cost'], '.2f', 'EUR ')}, "
         f"transport {diff(d['transport_cost'], '.2f', 'EUR ')}, "
         f"travel time {diff(d['travel_hours'], '.1f', '', ' hours')} "
-        f"(worth {diff(d['time_cost'], '.2f', 'EUR ')} at EUR {value_of_time:.0f}/hour per person). "
+        f"(worth {diff(d['time_cost'], '.2f', 'EUR ')} at EUR {vot_text(value_of_time)}/hour per person). "
         f"Total saving: EUR {-d['total_cost']:.2f}."
     )
     if d["cash_cost"] > 0:

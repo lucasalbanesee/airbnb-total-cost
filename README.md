@@ -121,6 +121,10 @@ already has its day, any over-full day gives its sights to the nearest non-full 
 that some days cover more than one area. Same days for every listing.
 History: one day per night split Belém over 3 days; the fewest days mixed areas (Padrão with Pink
 Street, 6 km apart). Both fixed 2026-11-24 on Lucas's request.
+**Too many sights:** a trip can hold at most 6 × nights sights. With more (e.g. 1 night and the 7
+"Culture" sights, or no sights chosen = all 15 with 1-2 nights), the app shows "N sights do not fit in
+X night(s)… Choose fewer sights or add nights" instead of results. Before 2026-12-09 this case raised
+an uncaught error and crashed the app; found by `src/stress_test.py`, fixed in `recommend.py`.
 
 **Free days (added 2026-12-04):** a stay of N nights has N days out. Every night without a
 sightseeing day adds a "Free day: into the city centre": one round trip from the listing to Praça do
@@ -146,8 +150,28 @@ Sight ticket prices are **not** included (identical for every listing, so they c
 
 **Comparison card:** "cheapest" = lowest nightly price in the candidate set (ties: lower total, then id);
 "best" = rank 1 by total cost. Differences are best − cheapest.
-**Verdict:** if they are the same listing → "Stay with the cheaper listing; the better location is not worth it
-for your trip." Otherwise the better-located listing wins, and if its cash cost is higher the text says the saving is in time, not money.
+**Verdict:** if they are the same listing → "Your cheapest option is also your best total trip cost: no pricier,
+better-located stay is worth it for your trip." Otherwise the better-located listing wins (or "another listing at
+the same nightly price", if the prices are equal), and if its cash cost is higher the text says the saving is in
+time, not money. The value of time is shown as typed (22.3, not rounded to 22).
+
+**When the cheapest is also the best (added 2026-12-09):** about half of all searches (`src/stress_test.py`,
+`outputs/stress_test_summary.md`). The page then never compares a listing with itself. Instead:
+- **Closest alternative** = the listing with the lowest total among those with a *higher* nightly price than
+  the cheapest. The card shows best vs alternative; differences are alternative − best.
+- **Break-even line** = the lowest value of time at which *some* pricier listing would beat the cheapest.
+  From the formulas above, total(v) = cash_cost + travel_hours × v × guests, so a pricier listing j ties the
+  cheapest c at
+  ```
+  v = (cash_cost_j − cash_cost_c) / ((travel_hours_c − travel_hours_j) × guests)
+  ```
+  over pricier listings that save time (travel_hours_j < travel_hours_c); the app shows the minimum, rounded
+  **up** to the cent. If no pricier listing saves time, it says the cheapest wins at any value of time; if the
+  value is above €50 (the input maximum), it says so; if no pricier listing fits, there is no alternative.
+  It can be a different listing from the closest alternative shown, so the text says "a pricier stay".
+  Example (3 nights, 1 guest, €750, Culture + Viewpoints, €14/h, walking fine): cheapest = best =
+  €23.40/night in Penha de França; closest alternative €30.00/night in Arroios; break-even €14.64 ÷ (0.658 h × 1)
+  = **€22.25/h**.
 
 Worked example: `python -m src.run_example` prints a full ranking, comparison, plan and a hand check.
 
