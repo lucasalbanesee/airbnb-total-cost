@@ -48,6 +48,11 @@ def test_questions_then_results_scenario_5():
     text = page_text(at)
     assert "listings fit your group and budget" in text
     assert "You answered" in text
+    # One map (2026-12-10), coloured by total trip cost first; the switch changes it without errors.
+    colour = by_label(at.radio, "Colour the listings by")
+    assert colour.value == "total_cost"
+    colour.set_value("price").run()
+    assert not at.exception
 
 
 @pytest.mark.parametrize("persona", ["A", "B"])

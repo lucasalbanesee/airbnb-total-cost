@@ -189,7 +189,7 @@ Worked example: `python -m src.run_example` prints a full ranking, comparison, p
 3. **Defaults after skipping**: no sights → all sights; no value of time → `default_value_of_time_eur_per_hour`;
    no walking preference → `default_mobility`. The results page says which defaults were used.
 4. **Results**: verdict, comparison card (cheapest nightly price vs best total), top 5 with cost
-   breakdown and cash-only total, two maps, day-by-day plan, "How this is calculated" expander
+   breakdown and cash-only total, one map (switch: coloured by total trip cost or by nightly price; two side-by-side maps until 2026-12-10), day-by-day plan, "How this is calculated" expander
    (formulas and parameters are read live from `config.yaml`).
 
 **Maps**: listings coloured in 5 equal-count groups (quintiles of all candidates) on one blue scale,

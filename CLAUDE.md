@@ -40,7 +40,7 @@ Hard date: screenshots and a recorded demo must exist by **7 December 2026** (pr
    - Top 5 listings by total trip cost, each with a cost breakdown (stay / transport / time) and a cash-only total (stay + transport).
    - **Comparison card:** the cheapest-nightly-price listing in the candidate set vs. the best total-cost listing, with the difference in each component.
    - **Honest verdict:** if the cheaper stay has the lower total, say so explicitly ("Stay with the cheaper listing; the better location is not worth it for your trip").
-   - **Two maps side by side:** listings coloured by nightly price vs. coloured by total trip cost for this user.
+   - **One map with a switch** (changed by Lucas on 2026-12-10, was two maps side by side): listings coloured by total trip cost for this user, or by nightly price.
    - **Day-by-day plan** for the top listing (section 5).
    - A "How this is calculated" expander listing every assumption used.
 
@@ -126,7 +126,7 @@ Rank by `total_cost`. Always display `cash_cost` next to it, because time cost i
 
 ## 8. MVP scope
 
-**In scope:** Lisbon only; inputs + max 3 questions; cost model; ranking; comparison card + honest verdict; two maps; day-by-day plan; "How this is calculated" expander; persona experiment script; exported figures for the report.
+**In scope:** Lisbon only; inputs + max 3 questions; cost model; ranking; comparison card + honest verdict; one map (total cost / nightly price switch); day-by-day plan; "How this is calculated" expander; persona experiment script; exported figures for the report.
 
 **Persona experiment (`src/experiment.py`):** 5 synthetic personas (e.g. backpacker solo 3 nights low budget; couple city break 4 nights mid budget; family of 4, 5 nights, minimise walking; friends group nightlife; older couple culture, minimise walking). For each, sweep value of time from 0 to 30 €/h and record: whether the best-total listing is pricier than the cheapest, and the **break-even value of time** at which the pricier stay starts winning. Output `outputs/persona_results.csv` and a chart. Clearly labelled as simulated profiles, not real users.
 

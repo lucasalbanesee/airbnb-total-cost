@@ -9,7 +9,7 @@ Start the app from the project folder: `streamlit run app.py` (opens http://loca
 No API key is needed. If you set one, the "Why these listings?" text is reworded by Claude, so
 screenshots taken with and without a key differ only in that section.
 
-Browser zoom 90% and a wide window make the two maps fit side by side.
+Browser zoom 90% and a wide window. The map has a switch: total trip cost (default) / nightly price.
 
 ## Screenshots to take
 
@@ -22,7 +22,7 @@ Examples A and B are the **same couple**; only the value of time differs (€20/
 | 3 | Typed answer | Same as 2. On question 1 type **I want to see museums and old castles** → Enter; then click **€10** and **Walking is fine** | Results page shows "Culture (you typed … matched by keywords)" |
 | 4 | **Pricier stay wins** (Example A) | Start over. Nights **4**, guests **2**, budget **600**, interests **Culture + Viewpoints**, value of time **20**, walking **Walking is fine** → "Find my best stay" | **6,806 listings** fit; green verdict; card: cheapest €26.00/night (Avenidas Novas) vs best €36.50/night (Graça), **total €367.99 vs €339.54 (−€28.45)**, cash **+€31.68**, travel **5.83 h vs 4.32 h**, transit trips **9 vs 6** |
 | 5 | Top 5 + "Why these listings?" | Same as 4, scroll down | Rank 1 "Cosy Room in Graça (Lisbon Downtown)" · São Vicente; its paragraph ends "total €28.45 less" |
-| 6 | Two maps | Same as 4, scroll down | Both maps with legends; the two compared listings ringed (Avenidas Novas and São Vicente) |
+| 6 | Map | Same as 4, scroll down; take one with each colouring | Map with legend, coloured by total cost and by nightly price; the two compared listings ringed (Avenidas Novas and São Vicente) |
 | 7 | Day-by-day plan | Same as 4, open **Day 3** | Days: 1 Belém (Jerónimos, Torre, Padrão, MAAT) · 2 Senhora do Monte, São Pedro de Alcântara, Santa Justa · 3 Praça do Comércio, Castelo, Sé, Santa Luzia · 4 Free day: into the city centre; legs table with walk/transit, km, minutes, fares |
 | 8 | **Cheaper stay wins** (Example B) | "Start over", same inputs as 4 but value of time **10** | **6,806 listings** fit; blue verdict "Stay with the cheaper listing…"; cheapest = best = "Quarto Duplo Avenidas Novas", €26.00/night, **total €251.48**; rank 2 "Lisbon metro room 6" €30.00/night, total €252.20 |
 | 9 | "How this is calculated" | Same as 8, open the expander at the bottom | Formulas incl. "the host allows a 4-night stay (minimum and maximum nights)", the fee warning, assumptions, sources, limitations |

@@ -7,7 +7,7 @@ Three screens, kept in st.session_state["stage"]:
     "questions" -> up to 3 rule-based follow-up questions (src/dialogue.py); typed answers are
                    mapped to the allowed options by the LLM (Gemini or Claude, if its key is set) or keywords
     "results"   -> ranking, "why" paragraphs (src/explain.py: template, or LLM + number check),
-                   comparison card, verdict, two maps, day plan, assumptions
+                   comparison card, verdict, map, day plan, assumptions
 Every number shown comes from src/recommend.py (formulas in README.md, values in config.yaml).
 """
 import json
@@ -307,24 +307,23 @@ def show_results():
     used_claude = "llm" in why["source"].values()
     st.caption(("🤖 " if used_claude else "📝 ") + why["note"])
 
-    # ---- two maps
+    # ---- one map, coloured by total trip cost by default; the switch shows nightly price instead
+    # (Lucas, 2026-12-10: one map instead of two side by side, same listings and numbers).
     st.header("Where the good deals are")
     chosen_sights = sights[sights["sight_id"].isin(sight_ids)]
-    cols = st.columns(2)
-    for col, metric, title in [(cols[0], "price", "Coloured by nightly price (€/night)"),
-                               (cols[1], "total_cost", "Coloured by total trip cost for you (€)")]:
-        with col:
-            st.markdown(f"**{title}**")
-            fmap, legend = build_map(res["ranked"], metric, chosen_sights, best["id"], cheap["id"],
-                                     s["nights"])
-            st_folium(fmap, height=430, use_container_width=True, returned_objects=[], key=f"map-{metric}")
-            st.markdown(" ".join(
-                f"<span style='display:inline-block;width:12px;height:12px;background:{c};"
-                f"border-radius:2px;margin:0 4px 0 10px;vertical-align:middle'></span>{t}"
-                for c, t in legend), unsafe_allow_html=True)
+    metric = st.radio("Colour the listings by", ["total_cost", "price"], horizontal=True,
+                      format_func={"total_cost": "Total trip cost for you (€)",
+                                   "price": "Nightly price (€/night)"}.get, key="map_metric")
+    fmap, legend = build_map(res["ranked"], metric, chosen_sights, best["id"], cheap["id"], s["nights"])
+    st_folium(fmap, height=480, use_container_width=True, returned_objects=[], key=f"map-{metric}")
+    st.markdown(" ".join(
+        f"<span style='display:inline-block;width:12px;height:12px;background:{c};"
+        f"border-radius:2px;margin:0 4px 0 10px;vertical-align:middle'></span>{t}"
+        for c, t in legend), unsafe_allow_html=True)
     st.caption("Light = cheaper, dark = more expensive (5 equal-count groups of all candidate listings). "
-               "Large ringed dots = the best total and the cheapest nightly listing (one dot when they are the "
-               "same listing). ★ = your sights. "
+               "Switch the colouring to see listings that look expensive per night become cheap once "
+               "transport and time are counted. Large ringed dots = the best total and the cheapest "
+               "nightly listing (one dot when they are the same listing). ★ = your sights. "
                "Up to 2,000 listings are drawn for speed.")
 
     # ---- day-by-day plan
