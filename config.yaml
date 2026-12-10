@@ -110,11 +110,14 @@ itinerary:
   free_day_destination: praca_comercio
 
 llm:
-  # Optional LLM layer (brief, section 6). Used ONLY if the environment variable ANTHROPIC_API_KEY
-  # is set; otherwise (or if a call fails) the app uses template text and keyword rules.
+  # Optional LLM layer (brief, section 6). Used ONLY if the API key of the chosen provider is set
+  # (gemini -> GEMINI_API_KEY, anthropic -> ANTHROPIC_API_KEY); otherwise (or if a call fails) the
+  # app uses template text and keyword rules.
   # It writes the "why" paragraph per result and maps typed answers to the allowed options.
   # Every number in its text is checked against the results; a failing paragraph is replaced.
-  model: claude-opus-5-5      # Anthropic's current default model (Nov 2026)
-  effort: low                 # short, simple writing task: low effort keeps it fast and cheap
+  provider: gemini            # Lucas, 2026-12-10: Gemini API free tier (no cost). Or: anthropic
+  gemini_model: gemini-3.5-flash-lite   # stable, on the free tier (aistudio.google.com/docs/pricing, 2026-12-10)
+  model: claude-opus-5-5      # used only when provider = anthropic
+  effort: low                 # anthropic only: short, simple writing task
   max_tokens: 4000
   timeout_seconds: 30         # the demo should never hang on the API

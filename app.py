@@ -5,8 +5,8 @@ Run from the project root:   streamlit run app.py
 Three screens, kept in st.session_state["stage"]:
     "form"      -> the inputs (brief, section 3)
     "questions" -> up to 3 rule-based follow-up questions (src/dialogue.py); typed answers are
-                   mapped to the allowed options by Claude (if ANTHROPIC_API_KEY is set) or keywords
-    "results"   -> ranking, "why" paragraphs (src/explain.py: template, or Claude + number check),
+                   mapped to the allowed options by the LLM (Gemini or Claude, if its key is set) or keywords
+    "results"   -> ranking, "why" paragraphs (src/explain.py: template, or LLM + number check),
                    comparison card, verdict, two maps, day plan, assumptions
 Every number shown comes from src/recommend.py (formulas in README.md, values in config.yaml).
 """
@@ -19,7 +19,7 @@ from streamlit_folium import st_folium
 
 from src.dialogue import (TAG_LABELS, apply_answer, available_tags, next_question, parse_free_text,
                           sights_for_tags)
-from src.explain import explain, llm_available, results_payload
+from src.explain import explain, key_env, llm_available, llm_name, results_payload
 from src.itinerary import spread_km
 from src.maps import build_map
 from src.recommend import TripInputs, load_config, load_listings, load_sights, recommend, vot_text
@@ -56,7 +56,7 @@ def run_engine(budget, nights, guests, premium, sight_ids, vot, mobility, room_t
 
 @st.cache_data(show_spinner="Writing the explanations…")
 def get_explanation(payload_json: str):
-    # Cached by the payload text, so Claude is called once per distinct result, not on every rerun.
+    # Cached by the payload text, so the LLM is called once per distinct result, not on every rerun.
     return explain(json.loads(payload_json), get_config())
 
 
@@ -148,7 +148,7 @@ def show_questions():
                 label = {v: l for l, v in q.options}[value]
                 ss.state = apply_answer(ss.state, q.rule, value, sights)
                 ss.answers.append((q.text, f"{label} (you typed “{typed.strip()}”; "
-                                           f"matched by {'Claude' if how == 'llm' else 'keywords'})"))
+                                           f"matched by {llm_name(cfg) if how == 'llm' else 'keywords'})"))
                 st.rerun()
     st.write("")
     if st.button("Skip, show results"):
@@ -297,7 +297,7 @@ def show_results():
         })
     st.caption("Total = stay + transport + time. 'Cash only' = stay + transport: time is not money you pay.")
 
-    # ---- why each listing ranks where it does (template, or Claude with a number check)
+    # ---- why each listing ranks where it does (template, or the LLM with a number check)
     st.subheader("Why these listings?")
     payload = results_payload(res)
     why = get_explanation(json.dumps(payload, ensure_ascii=False, sort_keys=True))
@@ -372,7 +372,7 @@ def show_results():
 
 **Sourced values:** fare €{p.fare_per_trip_eur} = Carris "Zapping" single trip, [prices table 2026](https://www.carris.pt/en/discover/prices-table-2026/) (accessed 2026-11-24). Listings: [Inside Airbnb](https://insideairbnb.com/get-the-data/) Lisbon snapshot {cfg['data']['snapshot_date']} (CC BY 4.0), city of Lisboa only, shared rooms and month-long price quotes excluded. Sight coordinates: OpenStreetMap.
 
-**Explanations:** the "why" paragraphs are template text built from the numbers above. If an Anthropic API key is set, Claude ({cfg['llm']['model']}) rewords them; it sees only the results and every number it writes is checked against them, otherwise the template is shown. Claude is {'ON' if llm_available() else 'OFF (no ANTHROPIC_API_KEY)'} for this session.
+**Explanations:** the "why" paragraphs are template text built from the numbers above. If an API key is set, {llm_name(cfg)} ({cfg['llm']['gemini_model'] if cfg['llm']['provider'] == 'gemini' else cfg['llm']['model']}) rewords them; it sees only the results and every number it writes is checked against them, otherwise the template is shown. {llm_name(cfg)} is {'ON' if llm_available(cfg) else f'OFF (no {key_env(cfg)})'} for this session.
 
 **Limitations:** straight lines ignore hills and the real transit network · it is not confirmed whether prices include Airbnb's service and cleaning fees (checkout may cost more), and prices are a single quote date (no seasons) · a day pass (€7.25) could make transit-heavy days cheaper · snapshot data, not live availability.
 """)

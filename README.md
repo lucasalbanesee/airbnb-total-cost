@@ -16,9 +16,11 @@ streamlit run app.py             # the app (opens http://localhost:8501), no API
 
 `data/processed/listings_clean.csv` must exist before starting the app (run `python -m src.load_data` once).
 
-**Optional: Claude explanations.** The app works fully without an API key. To let Claude reword the
-"why" paragraphs and understand typed answers, set a key in the same terminal before starting the app
-(PowerShell): `$env:ANTHROPIC_API_KEY = "sk-ant-..."` then `streamlit run app.py`. Never commit the key.
+**Optional: LLM explanations (Gemini, free tier).** The app works fully without an API key. To let
+Gemini reword the "why" paragraphs and understand typed answers, get a free key at
+https://aistudio.google.com (Get API key) and set it in the same terminal before starting the app
+(PowerShell): `$env:GEMINI_API_KEY = "..."` then `streamlit run app.py`. Never commit the key.
+To use Claude instead, set `llm.provider: anthropic` in `config.yaml` and `ANTHROPIC_API_KEY`.
 
 If `data/raw/listings.csv.gz` is missing, download it from the URL in `config.yaml` (`data.listings_url`) into `data/raw/`.
 
@@ -34,8 +36,8 @@ committed; the raw Inside Airbnb file is not, and is not needed online).
    `git push -u origin main` (a browser window asks you to sign in to GitHub the first time).
 3. On https://share.streamlit.io sign in with GitHub → **Create app** → pick the repository,
    branch `main`, main file `app.py`; under *Advanced settings* choose Python **3.11**. Deploy.
-4. Optional, for Claude explanations: in the app's *Settings → Secrets* add
-   `ANTHROPIC_API_KEY = "sk-ant-..."`. Streamlit passes top-level secrets to the app as environment
+4. Optional, for LLM explanations: in the app's *Settings → Secrets* add
+   `GEMINI_API_KEY = "..."` (or `ANTHROPIC_API_KEY` if `llm.provider` is `anthropic`). Streamlit passes top-level secrets to the app as environment
    variables, which is where the app looks. Without it the app uses template text.
 
 Checked before deploying: all tests pass in a clean environment built only from `requirements.txt`,
@@ -200,21 +202,28 @@ Base map: OpenStreetMap tiles (no API key).
 
 ## LLM layer (`src/explain.py`, `src/dialogue.py`; brief section 6)
 
-Optional. Used only when `ANTHROPIC_API_KEY` is set; settings in `config.yaml` → `llm`
-(model `claude-opus-5-5`, effort `low`, 30 s timeout, refusal fallback `fallbacks: "default"`).
+Optional. Used only when the chosen provider's key is set; settings in `config.yaml` → `llm`.
+- **Provider `gemini` (default since 2026-12-10, Lucas's choice: free tier):** key `GEMINI_API_KEY`,
+  package `google-genai`, model `gemini-3.5-flash-lite` (stable and on the free tier per
+  aistudio.google.com/docs/pricing, read 2026-12-10), JSON output via `response_json_schema`, 30 s timeout.
+  On the free tier Google may use the requests to improve its products: the app sends only the results
+  JSON below (prices, times, neighbourhoods, listing names), no personal data. Free-tier rate limits
+  apply; a call that is refused falls back to the templates.
+- **Provider `anthropic`:** key `ANTHROPIC_API_KEY`, model `claude-opus-5-5`, effort `low`, 30 s
+  timeout, refusal fallback `fallbacks: "default"`.
 It never computes anything: every number comes from the engine.
 
 1. **"Why" paragraphs.** `results_payload()` builds a small JSON of the top 5 (each listing's costs,
    hours, transit trips and differences vs. the cheapest listing). The **template** paragraph is built
-   from that JSON with fixed sentences. With a key, Claude receives only that JSON and rewrites the
+   from that JSON with fixed sentences. With a key, the LLM receives only that JSON and rewrites the
    paragraphs (structured JSON output).
-2. **Number check.** Every number in Claude's text (regex `\d{1,3}(,\d{3})+(\.\d+)?|\d+(\.\d+)?`) must
+2. **Number check.** Every number in the LLM's text (regex `\d{1,3}(,\d{3})+(\.\d+)?|\d+(\.\d+)?`) must
    equal some number in the JSON, at the precision written (so 56.60 may be written 57 or 56.6).
    Differences may be written without their minus sign ("€56.60 less"). Digits inside listing
    names count as allowed. A paragraph that fails is replaced by its template; the app says how many.
 3. **Fallback.** No key, network error, timeout, refusal or invalid output → all templates. The
-   results page always says which text it shows (🤖 Claude / 📝 template).
-4. **Typed answers.** Each follow-up question also accepts free text. Claude (if available) must pick one
+   results page always says which text it shows (🤖 Gemini or Claude / 📝 template).
+4. **Typed answers.** Each follow-up question also accepts free text. The LLM (if available) must pick one
    of the button labels or "unclear"; otherwise keyword rules decide (`KEYWORDS` in `dialogue.py`;
    for the value-of-time question the first number is snapped to the nearest option: €0/5/10/20,
    lower on a tie). If neither matches, the user is asked to click a button. Answers never create

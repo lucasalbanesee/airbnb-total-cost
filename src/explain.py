@@ -1,14 +1,14 @@
 """The "why" paragraph for each result (brief, section 6): template text, optionally
-reworded by Claude, with a number check.
+reworded by an LLM (Gemini or Claude, `config.yaml` -> llm.provider), with a number check.
 
 How it works
 1. `results_payload(res)` turns the engine result into a small JSON-able dict. This is the
    ONLY thing the LLM sees, and the only source of numbers it may use.
 2. `template_why(payload)` writes one paragraph per listing from that dict (no LLM).
-3. `llm_why(payload, cfg)` asks Claude to write the same paragraphs in friendlier words.
+3. `explain(payload, cfg)` asks the LLM to write the same paragraphs in friendlier words.
 4. `numbers_ok(text, payload)` checks that every number in a paragraph appears in the payload
    (rounding allowed). Any paragraph that fails is replaced by its template.
-If there is no ANTHROPIC_API_KEY, or the call fails in any way, the template is used.
+If the provider's API key is not set, or the call fails in any way, the template is used.
 """
 import json
 import os
@@ -149,14 +149,59 @@ WHY_SCHEMA = {
 }
 
 
-def llm_available() -> bool:
-    # Brief, section 6: the key comes from ANTHROPIC_API_KEY; without it the app uses templates.
-    return bool(os.environ.get("ANTHROPIC_API_KEY"))
+KEY_ENV = {"gemini": "GEMINI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}
+PROVIDER_NAME = {"gemini": "Gemini", "anthropic": "Claude"}
 
 
-def ask_claude_json(system: str, user: str, schema: dict, cfg: dict, client=None) -> dict:
-    """One Claude call that must return JSON matching `schema`. Raises on any problem;
+def key_env(cfg: dict) -> str:
+    """Name of the environment variable that holds the chosen provider's API key."""
+    return KEY_ENV[cfg["llm"]["provider"]]
+
+
+def llm_name(cfg: dict) -> str:
+    return PROVIDER_NAME[cfg["llm"]["provider"]]
+
+
+def llm_available(cfg: dict) -> bool:
+    # Brief, section 6: without the provider's key the app uses templates and keyword rules.
+    return bool(os.environ.get(key_env(cfg)))
+
+
+def ask_llm_json(system: str, user: str, schema: dict, cfg: dict, client=None) -> dict:
+    """One LLM call that must return JSON matching `schema`. Raises on any problem;
     callers catch everything and fall back to rule-based / template output."""
+    if cfg["llm"]["provider"] == "gemini":
+        return _ask_gemini_json(system, user, schema, cfg, client)
+    return _ask_claude_json(system, user, schema, cfg, client)
+
+
+def _ask_gemini_json(system: str, user: str, schema: dict, cfg: dict, client=None) -> dict:
+    # Google's `google-genai` package; imported here so the app runs even if it is missing.
+    from google import genai
+    from google.genai import types
+
+    llm = cfg["llm"]
+    client = client or genai.Client(
+        api_key=os.environ[KEY_ENV["gemini"]],
+        http_options=types.HttpOptions(timeout=llm["timeout_seconds"] * 1000,  # milliseconds
+                                       retry_options=types.HttpRetryOptions(attempts=2)))
+    response = client.models.generate_content(
+        model=llm["gemini_model"],
+        contents=user,
+        config=types.GenerateContentConfig(
+            system_instruction=system,
+            max_output_tokens=llm["max_tokens"],
+            response_mime_type="application/json",
+            response_json_schema=schema,
+        ),
+    )
+    finish = str(response.candidates[0].finish_reason) if response.candidates else "none"
+    if "STOP" not in finish or not response.text:  # blocked, max tokens, empty...
+        raise RuntimeError(f"finish_reason={finish}")
+    return json.loads(response.text)
+
+
+def _ask_claude_json(system: str, user: str, schema: dict, cfg: dict, client=None) -> dict:
     import anthropic  # imported here so the app runs even if the package is missing
 
     llm = cfg["llm"]
@@ -181,14 +226,15 @@ def explain(payload: dict, cfg: dict, client=None) -> dict:
     """Return {"texts": {rank: paragraph}, "source": {rank: "llm"|"template"}, "note": str}."""
     templates = template_why(payload)
     source = {rank: TEMPLATE for rank in templates}
-    if client is None and not llm_available():
+    name = llm_name(cfg)
+    if client is None and not llm_available(cfg):
         return {"texts": templates, "source": source, "note": "No API key set: template text."}
     try:
-        data = ask_claude_json(SYSTEM_PROMPT, json.dumps(payload, ensure_ascii=False),
+        data = ask_llm_json(SYSTEM_PROMPT, json.dumps(payload, ensure_ascii=False),
                                WHY_SCHEMA, cfg, client)
     except Exception as e:  # any failure (network, refusal, bad JSON...) -> templates
         return {"texts": templates, "source": source,
-                "note": f"Claude call failed ({type(e).__name__}): template text."}
+                "note": f"{name} call failed ({type(e).__name__}): template text."}
 
     texts = dict(templates)
     rejected = 0
@@ -200,7 +246,7 @@ def explain(payload: dict, cfg: dict, client=None) -> dict:
             texts[rank], source[rank] = text, LLM
         else:
             rejected += 1  # keep the template for this listing
-    note = "Written by Claude; every number checked against the results."
+    note = f"Written by {name}; every number checked against the results."
     if rejected:
         note += f" {rejected} paragraph(s) failed the number check and use the template instead."
     return {"texts": texts, "source": source, "note": note}

@@ -129,19 +129,19 @@ def rule_based_parse(q: "Question", text: str):
 
 
 def parse_free_text(q: "Question", text: str, cfg: dict, client=None):
-    """Free-text answer -> option value. Claude first (if a key is set), then keywords.
+    """Free-text answer -> option value. The LLM first (if its key is set), then keywords.
     Returns (value or None, how) where how is 'llm', 'rules' or 'unclear'."""
-    from src.explain import ask_claude_json, llm_available  # local import: avoids a cycle
+    from src.explain import ask_llm_json, llm_available  # local import: avoids a cycle
 
     labels = [label for label, _ in q.options]
-    if client is not None or llm_available():
+    if client is not None or llm_available(cfg):
         schema = {"type": "object", "properties": {"choice": {"type": "string", "enum": labels + ["unclear"]}},
                   "required": ["choice"], "additionalProperties": False}
         system = ("Map the traveller's answer to exactly one of the allowed options. "
                   "Answer 'unclear' if it does not clearly match one.")
         user = f"Question: {q.text}\nAllowed options: {labels}\nTraveller's answer: {text}"
         try:
-            choice = ask_claude_json(system, user, schema, cfg, client)["choice"]
+            choice = ask_llm_json(system, user, schema, cfg, client)["choice"]
             if choice in labels:
                 return dict(q.options)[choice], "llm"
         except Exception:

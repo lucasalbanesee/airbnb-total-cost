@@ -108,7 +108,7 @@ Rank by `total_cost`. Always display `cash_cost` next to it, because time cost i
 
 - The questions in section 2 are rule-based. The LLM is optional and only (a) rephrases the questions naturally, (b) maps free-text answers to the allowed values, and (c) writes the "why" paragraph for each result.
 - The LLM receives the calculated results as JSON and **may only use numbers from that JSON**. After generation, check with a regex that every number in the text appears in the JSON (allowing rounding). If the check fails, or no API key is set, or the call errors, use the template text instead.
-- Provider: Anthropic API via the `anthropic` Python package, key from environment variable `ANTHROPIC_API_KEY`. The app must run fully with no key set.
+- Provider: **Gemini API free tier** via the `google-genai` package, key from `GEMINI_API_KEY` (changed by Lucas on 2026-12-10, to avoid API cost). The Anthropic path (`anthropic` package, `ANTHROPIC_API_KEY`) is kept and selected with `llm.provider` in `config.yaml`. The app must run fully with no key set.
 
 ---
 
@@ -140,7 +140,7 @@ Rank by `total_cost`. Always display `cash_cost` next to it, because time cost i
 - UI: **Streamlit** (one Python file for the app, no frontend code).
 - Maps: `folium` + `streamlit-folium` (no API token needed).
 - Charts: `plotly` or `matplotlib`.
-- Optional: `anthropic`, `googlemaps` or plain `requests` for Routes.
+- Optional: `google-genai` (Gemini), `anthropic`, `googlemaps` or plain `requests` for Routes.
 - Tests: `pytest`.
 
 Why: everything stays in Python, runs locally with `streamlit run app.py`, and a weak-coding team can read it.
